@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>问卷星 - 专业的在线问卷系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    
+    <!-- 配置Tailwind自定义颜色和字体 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#4F46E5', // 主色调：靛蓝色，传达专业和信任感
+                        secondary: '#10B981', // 辅助色：绿色，用于成功状态和行动按钮
+                        accent: '#F59E0B', // 强调色：琥珀色，用于突出重要信息
+                        neutral: {
+                            100: '#F3F4F6',
+                            200: '#E5E7EB',
+                            300: '#D1D5DB',
+                            400: '#9CA3AF',
+                            500: '#6B7280',
+                            600: '#4B5563',
+                            700: '#374151',
+                            800: '#1F2937',
+                            900: '#111827',
+                        }
+                    },
+                    fontFamily: {
+                        inter: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .text-shadow {
+                text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            }
+            .card-hover {
+                @apply transition-all duration-300 hover:shadow-lg hover:-translate-y-1;
+            }
+            .btn-primary {
+                @apply bg-primary text-white px-6 py-3 rounded-lg font-medium transition-all duration-300 hover:bg-primary/90 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-primary/50;
+            }
+            .btn-secondary {
+                @apply bg-white text-primary border border-primary px-6 py-3 rounded-lg font-medium transition-all duration-300 hover:bg-primary/5 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-primary/50;
+            }
+        }
+    </style>
+</head>
+<body class="font-inter text-neutral-800 bg-white">
+    <!-- 导航栏 -->
+    <header id="navbar" class="fixed w-full top-0 z-50 transition-all duration-300 bg-white/95 shadow-sm">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16 md:h-20">
+                <!-- Logo -->
+                <div class="flex items-center">
+                    <a href="#" class="flex items-center space-x-2">
+                        <div class="w-10 h-10 rounded-lg bg-primary flex items-center justify-center">
+                            <i class="fa fa-list-alt text-white text-xl"></i>
+                        </div>
+                        <span class="text-xl font-bold text-neutral-800">问卷星</span>
+                    </a>
+                </div>
+                
+                <!-- 桌面导航 -->
+                <nav class="hidden md:flex items-center space-x-8">
+                    <a href="#features" class="text-neutral-600 hover:text-primary transition-colors">功能</a>
+                    <a href="#templates" class="text-neutral-600 hover:text-primary transition-colors">模板</a>
+                    <a href="#pricing" class="text-neutral-600 hover:text-primary transition-colors">价格</a>
+                    <a href="#testimonials" class="text-neutral-600 hover:text-primary transition-colors">用户评价</a>
+                </nav>
+                
+                <!-- 登录/注册按钮 -->
+                <div class="hidden md:flex items-center space-x-4">
+                    <a href="#" class="text-neutral-600 hover:text-primary transition-colors">登录</a>
+                    <a href="#" class="btn-primary">免费注册</a>
+                </div>
+                
+                <!-- 移动端菜单按钮 -->
+                <button id="menu-toggle" class="md:hidden text-neutral-600 hover:text-primary">
+                    <i class="fa fa-bars text-xl"></i>
+                </button>
+            </div>
+        </div>
+        
+        <!-- 移动端菜单 -->
+        <div id="mobile-menu" class="hidden md:hidden bg-white border-t">
+            <div class="container mx-auto px-4 py-3 space-y-3">
+                <a href="#features" class="block py-2 text-neutral-600 hover:text-primary transition-colors">功能</a>
+                <a href="#templates" class="block py-2 text-neutral-600 hover:text-primary transition-colors">模板</a>
+                <a href="#pricing" class="block py-2 text-neutral-600 hover:text-primary transition-colors">价格</a>
+                <a href="#testimonials" class="block py-2 text-neutral-600 hover:text-primary transition-colors">用户评价</a>
+                <div class="flex flex-col space-y-3 pt-2 border-t">
+                    <a href="#" class="text-center py-2 text-neutral-600 hover:text-primary transition-colors">登录</a>
+                    <a href="#" class="text-center btn-primary">免费注册</a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- 英雄区域 -->
+        <section class="pt-32 pb-20 md:pt-40 md:pb-32 bg-gradient-to-br from-primary/5 to-secondary/5">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex flex-col lg:flex-row items-center gap-12">
+                    <div class="lg:w-1/2 space-y-6">
+                        <h1 class="text-[clamp(2rem,5vw,3.5rem)] font-bold leading-tight text-neutral-800">
+                            轻松创建专业<br>
+                            <span class="text-primary">在线问卷</span>与调查
+                        </h1>
+                        <p class="text-lg text-neutral-600 max-w-lg">
+                            无需编程知识，几分钟内创建专业问卷、收集数据并获取深度分析报告，助力您做出明智决策。
+                        </p>
+                        <div class="flex flex-col sm:flex-row gap-4 pt-4">
+                            <a href="#" class="btn-primary text-center">
+                                <i class="fa fa-magic mr-2"></i>开始创建
+                            </a>
+                            <a href="#" class="btn-secondary text-center">
+                                <i class="fa fa-play-circle mr-2"></i>观看演示
+                            </a>
+                        </div>
+                        <div class="flex items-center gap-2 text-neutral-500">
+                            <div class="flex -space-x-2">
+                                <img src="https://picsum.photos/id/1001/100" alt="用户头像" class="w-8 h-8 rounded-full border-2 border-white">
+                                <img src="https://picsum.photos/id/1002/100" alt="用户头像" class="w-8 h-8 rounded-full border-2 border-white">
+                                <img src="https://picsum.photos/id/1003/100" alt="用户头像" class="w-8 h-8 rounded-full border-2 border-white">
+                                <img src="https://picsum.photos/id/1004/100" alt="用户头像" class="w-8 h-8 rounded-full border-2 border-white">
+                                <div class="w-8 h-8 rounded-full border-2 border-white bg-neutral-100 flex items-center justify-center text-xs font-medium">
+                                    5k+
+                                </div>
+                            </div>
+                            <span>已有5000+用户选择我们</span>
+                        </div>
+                    </div>
+                    <div class="lg:w-1/2 relative">
+                        <div class="relative z-10 bg-white rounded-2xl shadow-xl overflow-hidden card-hover">
+                            <img src="https://picsum.photos/id/0/600/400" alt="问卷系统界面预览" class="w-full h-auto">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent flex items-end">
+                                <div class="p-6 text-white">
+                                    <h3 class="text-xl font-bold mb-2">员工满意度调查</h3>
+                                    <p class="text-white/80">专业模板 · 实时分析 · 安全可靠</p>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- 装饰元素 -->
+                        <div class="absolute -bottom-6 -right-6 w-64 h-64 bg-primary/10 rounded-full filter blur-3xl -z-10"></div>
+                        <div class="absolute -top-6 -left-6 w-48 h-48 bg-secondary/10 rounded-full filter blur-3xl -z-10"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 信任标志 -->
+        <section class="py-12 bg-neutral-50">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+                <p class="text-center text-neutral-500 mb-8">受到行业领先企业的信任</p>
+                <div class="flex flex-wrap justify-center items-center gap-8 md:gap-16 opacity-70">
+                    <div class="h-8 md:h-10 flex items-center">
+                        <span class="text-neutral-400 font-bold text-xl">企业A</span>
+                    </div>
+                    <div class="h-8 md:h-10 flex items-center">
+                        <span class="text-neutral-400 font-bold text-xl">企业B</span>
+                    </div>
+                    <div class="h-8 md:h-10 flex items-center">
+                        <span class="text-neutral-400 font-bold text-xl">企业C</span>
+                    </div>
+                    <div class="h-8 md:h-10 flex items-center">
+                        <span class="text-neutral-400 font-bold text-xl">企业D</span>
+                    </div>
+                    <div class="h-8 md:h-10 flex items-center">
+                        <span class="text-neutral-400 font-bold text-xl">企业E</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 功能介绍 -->
+        <section id="features" class="py-20 bg-white">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center max-w-3xl mx-auto mb-16">
+                    <h2 class="text-[clamp(1.8rem,4vw,2.5rem)] font-bold text-neutral-800 mb-4">强大功能，简单操作</h2>
+                    <p class="text-lg text-neutral-600">我们提供全方位的问卷解决方案，从创建到分析，一站式完成</p>
+                </div>
+                
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    <!-- 功能卡片1 -->
+                    <div class="bg-white rounded-xl p-6 border border-neutral-100 shadow-sm card-hover">
+                        <div class="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mb-4">
+                            <i class="fa fa-pencil text-primary text-xl"></i>
+                        </div>
+                        <h3 class="text-xl font-bold mb-3">拖拽式问卷创建</h3>
+                        <p class="text-neutral-600">简单易用的拖拽编辑器，支持多种题型，轻松创建专业问卷。</p>
+                    </div>
+                    
+                    <!-- 功能卡片2 -->
+                    <div class="bg-white rounded-xl p-6 border border-neutral-100 shadow-sm card-hover">
+                        <div class="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mb-4">
+                            <i class="fa fa-line-chart text-primary text-xl"></i>
+                        </div>
+                        <h3 class="text-xl font-bold mb-3">实时数据分析</h3>
+                        <p class="text-neutral-600">自动生成数据报表和可视化图表，随时掌握调查结果。</p>
+                    </div>
+                    
+                    <!-- 功能卡片3 -->
+                    <div class="bg-white rounded-xl p-6 border border-neutral-100 shadow-sm card-hover">
+                        <div class="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mb-4">
+                            <i class="fa fa-mobile text-primary text-xl"></i>
+                        </div>
+                        <h3 class="text-xl font-bold mb-3">全设备适配</h3>
+                        <p class="text-neutral-600">问卷自动适配手机、平板和电脑，确保受访者获得最佳体验。</p>
+                    </div>
+                    
+                    <!-- 功能卡片4 -->
+                    <div class="bg-white rounded-xl p-6 border border-neutral-100 shadow-sm card-hover">
+                        <div class="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mb-4">
+                            <i class="fa fa-lock text-primary text-xl"></i>
+                        </div>
+                        <h3 class="text-xl font-bold mb-3">数据安全保障</h3>
+                        <p class="text-neutral-600">银行级数据加密和隐私保护，确保您的调查数据安全可靠。</p>
+                    </div>
+                    
+                    <!-- 功能卡片5 -->
+                    <div class="bg-white rounded-xl p-6 border border-neutral-100 shadow-sm card-hover">
+                        <div class="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mb-4">
+                            <i class="fa fa-language text-primary text-xl"></i>
+                        </div>
+                        <h3 class="text-xl font-bold mb-3">多语言支持</h3>
+                        <p class="text-neutral-600">支持20+种语言，轻松开展跨国、跨地区的问卷调查。</p>
+                    </div>
+                    
+                    <!-- 功能卡片6 -->
+                    <div class="bg-white rounded-xl p-6 border border-neutral-100 shadow-sm card-hover">
+                        <div class="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mb-4">
+                            <i class="fa fa-download text-primary text-xl"></i>
+                        </div>
+                        <h3 class="text-xl font-bold mb-3">多格式导出</h3>
+                        <p class="text-neutral-600">支持将结果导出为Excel、PDF、SPSS等多种格式，方便进一步分析。</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 数据统计展示 -->
+        <section class="py-20 bg-neutral-50">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex flex-col lg:flex-row items-center gap-12">
+                    <div class="lg:w-1/2 order-2 lg:order-1">
+                        <div class="bg-white p-6 rounded-xl shadow-sm">
+                            <div class="flex justify-between items-center mb-6">
+                                <h3 class="text-xl font-bold">问卷数据统计</h3>
+                                <div class="text-sm text-neutral-500">过去30天</div>
+                            </div>
+                            <div class="h-64">
+                                <canvas id="surveyChart"></canvas>
+                            </div>
+                            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
+                                <div class="bg-neutral-50 p-4 rounded-lg">
+                                    <div class="text-2xl font-bold text-primary">1,284</div>
+                                    <div class="text-sm text-neutral-500">总问卷数</div>
+                                </div>
+                                <div class="bg-neutral-50 p-4 rounded-lg">
+                                    <div class="text-2xl font-bold text-primary">35,621</div>
+                                    <div class="text-sm text-neutral-500">总参与人数</div>
+                                </div>
+                                <div class="bg-neutral-50 p-4 rounded-lg">
+                                    <div class="text-2xl font-bold text-primary">87.3%</div>
+                                    <div class="text-sm text-neutral-500">完成率</div>
+                                </div>
+                                <div class="bg-neutral-50 p-4 rounded-lg">
+                                    <div class="text-2xl font-bold text-primary">12.4分钟</div>
+                                    <div class="text-sm text-neutral-500">平均完成时间</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="lg:w-1/2 space-y-6 order-1 lg:order-2">
+                        <span class="text-primary font-medium">数据分析</span>
+                        <h2 class="text-[clamp(1.8rem,4vw,2.5rem)] font-bold text-neutral-800">深入洞察，数据驱动决策</h2>
+                        <p class="text-lg text-neutral-600">
+                            不仅仅是收集数据，我们帮助您理解数据背后的含义。通过强大的分析工具，将原始数据转化为有价值的洞察，助您做出更明智的决策。
+                        </p>
+                        <ul class="space-y-4">
+                            <li class="flex items-start gap-3">
+                                <div class="mt-1 w-6 h-6 rounded-full bg-secondary/20 flex items-center justify-center flex-shrink-0">
+                                    <i class="fa fa-check text-secondary text-sm"></i>
+                                </div>
+                                <span>自动生成交叉分析、趋势分析和相关性分析</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <div class="mt-1 w-6 h-6 rounded-full bg-secondary/20 flex items-center justify-center flex-shrink-0">
+                                    <i class="fa fa-check text-secondary text-sm"></i>
+                                </div>
+                                <span>自定义报表，按需筛选和展示关键数据</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <div class="mt-1 w-6 h-6 rounded-full bg-secondary/20 flex items-center justify-center flex-shrink-0">
+                                    <i class="fa fa-check text-secondary text-sm"></i>
+                                </div>
+                                <span>实时数据更新，随时掌握最新动态</span>
+                            </li>
+                        </ul>
+                        <a href="#" class="inline-block btn-primary mt-4">
+                            了解更多分析功能
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 模板展示 -->
+        <section id="templates" class="py-20 bg-white">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center max-w-3xl mx-auto mb-16">
+                    <h2 class="text-[clamp(1.8rem,4vw,2.5rem)] font-bold text-neutral-800 mb-4">专业模板，快速上手</h2>
+                    <p class="text-lg text-neutral-600">从数千个专业模板中选择，或完全自定义创建您的专属问卷</p>
+                </div>
+                
+                <div class="flex justify-center mb-10 overflow-x-auto pb-2">
+                    <div class="flex gap-2 md:gap-4">
+                        <button class="px-4 py-2 rounded-full bg-primary text-white text-sm font-medium">全部模板</button>
+                        <button class="px-4 py-2 rounded-full bg-neutral-100 text-neutral-600 text-sm font-medium hover:bg-neutral-200 transition-colors">市场调研</button>
+                        <button class="px-4 py-2 rounded-full bg-neutral-100 text-neutral-600 text-sm font-medium hover:bg-neutral-200 transition-colors">客户满意度</button>
+                        <button class="px-4 py-2 rounded-full bg-neutral-100 text-neutral-600 text-sm font-medium hover:bg-neutral-200 transition-colors">员工调查</button>
+                        <button class="px-4 py-2 rounded-full bg-neutral-100 text-neutral-600 text-sm font-medium hover:bg-neutral-200 transition-colors">教育评估</button>
+                        <button class="px-4 py-2 rounded-full bg-neutral-100 text-neutral-600 text-sm font-medium hover:bg-neutral-200 transition-colors">活动反馈</button>
+                    </div>
+                </div>
+                
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- 模板卡片1 -->
+                    <div class="bg-white rounded-xl overflow-hidden border border-neutral-100 shadow-sm card-hover">
+                        <img src="https://picsum.photos/id/20/400/200" alt="客户满意度调查模板" class="w-full h-48 object-cover">
+                        <div class="p-6">
+                            <div class="flex items-center gap-2 mb-3">
+                                <span class="px-3 py-1 bg-primary/10 text-primary text-xs rounded-full">客户反馈</span>
+                                <span class="text-neutral-500 text-sm"><i class="fa fa-user mr-1"></i> 1,284人使用</span>
+                            </div>
+                            <h3 class="text-xl font-bold mb-2">客户满意度调查</h3>
+                            <p class="text-neutral-600 text-sm mb-4">全面了解客户对产品和服务的满意度，收集改进建议。</p>
+                            <a href="#" class="text-primary font-medium text-sm flex items-center hover:underline">
+                                使用此模板 <i class="fa fa-arrow-right ml-1"></i>
+                            </a>
+                        </div>
+                    </div>
+                    
+                    <!-- 模板卡片2 -->
+                    <div class="bg-white rounded-xl overflow-hidden border border-neutral-100 shadow-sm card-hover">
+                        <img src="https://picsum.photos/id/26/400/200" alt="员工敬业度调查模板" class="w-full h-48 object-cover">
+                        <div class="p-6">
+                            <div class="flex items-center gap-2 mb-3">
+                                <span class="px-3 py-1 bg-primary/10 text-primary text-xs rounded-full">人力资源</span>
+                                <span class="text-neutral-500 text-sm"><i class="fa fa-user mr-1"></i> 956人使用</span>
+                            </div>
+                            <h3 class="text-xl font-bold mb-2">员工敬业度调查</h3>
+                            <p class="text-neutral-600 text-sm mb-4">评估员工满意度和敬业度，识别潜在问题，提高留存率。</p>
+                            <a href="#" class="text-primary font-medium text-sm flex items-center hover:underline">
+                                使用此模板 <i class="fa fa-arrow-right ml-1"></i>
+                            </a>
+                        </div>
+                    </div>
+                    
+                    <!-- 模板卡片3 -->
+                    <div class="bg-white rounded-xl overflow-hidden border border-neutral-100 shadow-sm card-hover">
+                        <img src="https://picsum.photos/id/42/400/200" alt="产品市场调研模板" class="w-full h-48 object-cover">
+                        <div class="p-6">
+                            <div class="flex items-center gap-2 mb-3">
+                                <span class="px-3 py-1 bg-primary/10 text-primary text-xs rounded-full">市场调研</span>
+                                <span class="text-neutral-500 text-sm"><i class="fa fa-user mr-1"></i> 732人使用</span>
+                            </div>
+                            <h3 class="text-xl font-bold mb-2">产品市场调研</h3>
+                            <p class="text-neutral-600 text-sm mb-4">了解市场需求和竞争状况，为产品开发和营销策略提供依据。</p>
+                            <a href="#" class="text-primary font-medium text-sm flex items-center hover:underline">
+                                使用此模板 <i class="fa fa-arrow-right ml-1"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="text-center mt-10">
+                    <a href="#" class="btn-secondary inline-flex items-center">
+                        浏览全部模板 <i class="fa fa-long-arrow-right ml-2"></i>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- 价格方案 -->
+        <section id="pricing" class="py-20 bg-gradient-to-br from-primary/5 to-secondary/5">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center max-w-3xl mx-auto mb-16">
+                    <h2 class="text-[clamp(1.8rem,4vw,2.5rem)] font-bold text-neutral-800 mb-4">灵活的价格方案</h2>
+                    <p class="text-lg text-neutral-600">无论您是个人用户还是大型企业，都能找到适合的方案</p>
+                    
+                    <div class="flex justify-center items-center gap-4 mt-8 bg-white p-1 rounded-full inline-block">
+                        <button class="px-6 py-2 rounded-full bg-primary text-white font-medium">月付</button>
+                        <button class="px-6 py-2 rounded-full text-neutral-600 font-medium">年付</button>
+                    </div>
+                </div>
+                
+                <div class="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
+                    <!-- 免费版 -->
+                    <div class="bg-white rounded-2xl p-8 border border-neutral-100 shadow-sm card-hover">
+                        <h3 class="text-xl font-bold mb-2">免费版</h3>
+                        <p class="text-neutral-600 mb-6">适合个人用户和小型项目</p>
+                        <div class="mb-6">
+                            <span class="text-4xl font-bold">¥0</span>
+                            <span class="text-neutral-500">/月</span>
+                        </div>
+                        <a href="#" class="block text-center btn-secondary mb-8">免费开始</a>
+                        
+                        <ul class="space-y-3">
+                            <li class="flex items-start gap-3">
+                                <i class="fa fa-check text-secondary mt-1"></i>
+                                <span class="text-neutral-600">最多5份问卷</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <i class="fa fa-check text-secondary mt-1"></i>
+                                <span class="text-neutral-600">每份问卷最多20个问题</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <i class="fa fa-check text-secondary mt-1"></i>
+                                <span class="text-neutral-600">每月最多100份答卷</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <i class="fa fa-check text-secondary mt-1"></i>
+                                <span class="text-neutral-600">基础数据分析</span>
+                            </li>
+                            <li class="flex items-start gap-3 text-neutral-400">
+                                <i class="fa fa-times mt-1"></i>
+                                <span>自定义品牌</span>
+                            </li>
+                            <li class="flex items-start gap-3 text-neutral-400">
+                                <i class="fa fa-times mt-1"></i>
+                                <span>高级分析功能</span>
+                            </li>
+                        </ul>
+                    </div>
+                    
+                    <!-- 专业版 -->
+                    <div class="bg-white rounded-2xl p-8 border-2 border-primary shadow-lg relative transform scale-105 z-10">
+                        <div class="absolute top-0 right-0 bg-primary text-white text-xs font-bold px-4 py-1 rounded-bl-lg">
+                            最受欢迎
+                        </div>
+                        <h3 class="text-xl font-bold mb-2">专业版</h3>
+                        <p class="text-neutral-600 mb-6">适合中小企业和专业用户</p>
+                        <div class="mb-6">
+                            <span class="text-4xl font-bold">¥99</span>
+                            <span class="text-neutral-500">/月</span>
+                        </div>
+                        <a href="#" class="block text-center btn-primary mb-8">立即订阅</a>
+                        
+                        <ul class="space-y-3">
+                            <li class="flex items-start gap-3">
+                                <i class="fa fa-check text-secondary mt-1"></i>
+                                <span class="text-neutral-600">无限问卷数量</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <i class="fa fa-check text-secondary mt-1"></i>
+                                <span class="text-neutral-600">每份问卷最多100个问题</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <i class="fa fa-check text-secondary mt-1"></i>
+                                <span class="text-neutral-600">每月最多5000份答卷</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <i class="fa fa-check text-secondary mt-1"></i>
+                                <span class="text-neutral-600">高级数据分析</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <i class="fa fa-check text-secondary mt-1"></i>
+                                <span class="text-neutral-600">基础自定义品牌</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <i class="fa fa-check text-secondary mt-1"></i>
+                                <span class="text-neutral-600">导出数据功能</span>
+                            </li>
+                        </ul>
+                    </div>
+                    
+                    <!-- 企业版 -->
+                    <div class="bg-white rounded-2xl p-8 border border-neutral-100 shadow-sm card-hover">
+                        <h3 class="text-xl font-bold mb-2">企业版</h3>
+                        <p class="text-neutral-600 mb-6">适合大型企业和团队协作</p>
+                        <div class="mb-6">
+                            <span class="text-4xl font-bold">¥299</span>
+                            <span class="text-neutral-500">/月</span>
+                        </div>
+                        <a href="#" class="block text-center btn-secondary mb-8">联系销售</a>
+                        
+                        <ul class="space-y-3">
+                            <li class="flex items-start gap-3">
+                                <i class="fa fa-check text-secondary mt-1"></i>
+                                <span class="text-neutral-600">无限问卷数量</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <i class="fa fa-check text-secondary mt-1"></i>
+                                <span class="text-neutral-600">无问题数量限制</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <i class="fa fa-check text-secondary mt-1"></i>
+                                <span class="text-neutral-600">每月最多50000份答卷</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <i class="fa fa-check text-secondary mt-1"></i>
+                                <span class="text-neutral-600">高级统计分析</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <i class="fa fa-check text-secondary mt-1"></i>
+                                <span class="text-neutral-600">完全自定义品牌</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <i class="fa fa-check text-secondary mt-1"></i>
+                                <span class="text-neutral-600">团队协作与权限管理</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 用户评价 -->
+        <section id="testimonials" class="py-20 bg-white">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center max-w-3xl mx-auto mb-16">
+                    <h2 class="text-[clamp(1.8rem,4vw,2.5rem)] font-bold text-neutral-800 mb-4">用户的声音</h2>
+                    <p class="text-lg text-neutral-600">看看其他用户如何评价我们的问卷系统</p>
+                </div>
+                
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    <!-- 评价1 -->
+                    <div class="bg-white rounded-xl p-6 border border-neutral-100 shadow-sm card-hover">
+                        <div class="flex text-accent mb-4">
+                            <i class="fa fa-star"></i>
+                            <i class="fa fa-star"></i>
+                            <i class="fa fa-star"></i>
+                            <i class="fa fa-star"></i>
+                            <i class="fa fa-star"></i>
+                        </div>
+                        <p class="text-neutral-600 mb-6">
+                            "问卷星帮我们公司节省了大量时间和精力，从设计问卷到分析结果，整个流程简单高效。数据可视化功能尤其出色，让我们能够快速理解调查结果。"
+                        </p>
+                        <div class="flex items-center gap-4">
+                            <img src="https://picsum.photos/id/1010/100" alt="用户头像" class="w-12 h-12 rounded-full object-cover">
+                            <div>
+                                <h4 class="font-bold">张明</h4>
+                                <p class="text-sm text-neutral-500">某科技公司市场经理</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 评价2 -->
+                    <div class="bg-white rounded-xl p-6 border border-neutral-100 shadow-sm card-hover">
+                        <div class="flex text-accent mb-4">
+                            <i class="fa fa-star"></i>
+                            <i class="fa fa-star"></i>
+                            <i class="fa fa-star"></i>
+                            <i class="fa fa-star"></i>
+                            <i class="fa fa-star"></i>
+                        </div>
+                        <p class="text-neutral-600 mb-6">
+                            "作为一名大学教授，我经常需要进行学生满意度调查。问卷星的教育类模板非常实用，而且数据分析功能强大，帮助我更好地了解学生需求。"
+                        </p>
+                        <div class="flex items-center gap-4">
+                            <img src="https://picsum.photos/id/1011/100" alt="用户头像" class="w-12 h-12 rounded-full object-cover">
+                            <div>
+                                <h4 class="font-bold">李婷</h4>
+                                <p class="text-sm text-neutral-500">某高校教育学教授</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 评价3 -->
+                    <div class="bg-white rounded-xl p-6 border border-neutral-100 shadow-sm card-hover">
+                        <div class="flex text-accent mb-4">
+                            <i class="fa fa-star"></i>
+                            <i class="fa fa-star"></i>
+                            <i class="fa fa-star"></i>
+                            <i class="fa fa-star"></i>
+                            <i class="fa fa-star-half-o"></i>
+                        </div>
+                        <p class="text-neutral-600 mb-6">
+                            "我们公司使用问卷星进行员工满意度调查已经两年了，系统稳定可靠，客户服务也非常到位。团队协作功能让HR部门的工作效率大大提升。"
+                        </p>
+                        <div class="flex items-center gap-4">
+                            <img src="https://picsum.photos/id/1012/100" alt="用户头像" class="w-12 h-12 rounded-full object-cover">
+                            <div>
+                                <h4 class="font-bold">王建国</h4>
+                                <p class="text-sm text-neutral-500">某制造企业人力资源总监</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 行动召唤 -->
+        <section class="py-20 bg-primary relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-full">
+                <div class="absolute top-0 left-0 w-64 h-64 bg-white/5 rounded-full -translate-x-1/2 -translate-y-1/2"></div>
+                <div class="absolute bottom-0 right-0 w-96 h-96 bg-white/5 rounded-full translate-x-1/3 translate-y-1/3"></div>
+            </div>
+            
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+                <div class="max-w-3xl mx-auto text-center text-white">
+                    <h2 class="text-[clamp(1.8rem,4vw,2.5rem)] font-bold mb-6">准备好开始您的问卷调查了吗？</h2>
+                    <p class="text-white/80 text-lg mb-8">
+                        立即注册，享受14天专业版免费试用，无需信用卡，随时取消。
+                    </p>
+                    <div class="flex flex-col sm:flex-row justify-center gap-4">
+                        <a href="#" class="bg-white text-primary px-8 py-4 rounded-lg font-bold text-lg transition-all duration-300 hover:bg-neutral-100 hover:shadow-lg">
+                            免费开始使用
+                        </a>
+                        <a href="#" class="bg-transparent border-2 border-white text-white px-8 py-4 rounded-lg font-bold text-lg transition-all duration-300 hover:bg-white/10">
+                            预约演示
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="bg-neutral-800 text-white pt-16 pb-8">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-8 mb-12">
+                <div class="col-span-2">
+                    <div class="flex items-center space-x-2 mb-6">
+                        <div class="w-10 h-10 rounded-lg bg-white flex items-center justify-center">
+                            <i class="fa fa-list-alt text-primary text-xl"></i>
+                        </div>
+                        <span class="text-xl font-bold">问卷星</span>
+                    </div>
+                    <p class="text-neutral-400 mb-6 max-w-xs">
+                        专业的在线问卷系统，帮助个人和企业轻松创建问卷、收集数据并进行深度分析。
+                    </p>
+                    <div class="flex space-x-4">
+                        <a href="#" class="w-10 h-10 rounded-full bg-neutral-700 flex items-center justify-center hover:bg-primary transition-colors">
+                            <i class="fa fa-weixin"></i>
+                        </a>
+                        <a href="#" class="w-10 h-10 rounded-full bg-neutral-700 flex items-center justify-center hover:bg-primary transition-colors">
+                            <i class="fa fa-weibo"></i>
+                        </a>
+                        <a href="#" class="w-10 h-10 rounded-full bg-neutral-700 flex items-center justify-center hover:bg-primary transition-colors">
+                            <i class="fa fa-linkedin"></i>
+                        </a>
+                        <a href="#" class="w-10 h-10 rounded-full bg-neutral-700 flex items-center justify-center hover:bg-primary transition-colors">
+                            <i class="fa fa-twitter"></i>
+                        </a>
+                    </div>
+                </div>
+                
+                <div>
+                    <h4 class="text-lg font-bold mb-4">产品</h4>
+                    <ul class="space-y-3">
+                        <li><a href="#" class="text-neutral-400 hover:text-white transition-colors">功能介绍</a></li>
+                        <li><a href="#" class="text-neutral-400 hover:text-white transition-colors">模板中心</a></li>
+                        <li><a href="#" class="text-neutral-400 hover:text-white transition-colors">价格方案</a></li>
+                        <li><a href="#" class="text-neutral-400 hover:text-white transition-colors">企业解决方案</a></li>
+                        <li><a href="#" class="text-neutral-400 hover:text-white transition-colors">更新日志</a></li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h4 class="text-lg font-bold mb-4">资源</h4>
+                    <ul class="space-y-3">
+                        <li><a href="#" class="text-neutral-400 hover:text-white transition-colors">帮助中心</a></li>
+                        <li><a href="#" class="text-neutral-400 hover:text-white transition-colors">使用教程</a></li>
+                        <li><a href="#" class="text-neutral-400 hover:text-white transition-colors">常见问题</a></li>
+                        <li><a href="#" class="text-neutral-400 hover:text-white transition-colors">案例研究</a></li>
+                        <li><a href="#" class="text-neutral-400 hover:text-white transition-colors">博客</a></li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h4 class="text-lg font-bold mb-4">公司</h4>
+                    <ul class="space-y-3">
+                        <li><a href="#" class="text-neutral-400 hover:text-white transition-colors">关于我们</a></li>
+                        <li><a href="#" class="text-neutral-400 hover:text-white transition-colors">联系我们</a></li>
+                        <li><a href="#" class="text-neutral-400 hover:text-white transition-colors">隐私政策</a></li>
+                        <li><a href="#" class="text-neutral-400 hover:text-white transition-colors">服务条款</a></li>
+                        <li><a href="#" class="text-neutral-400 hover:text-white transition-colors">加入我们</a></li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="pt-8 border-t border-neutral-700 text-center text-neutral-500 text-sm">
+                <p>© 2023 问卷星. 保留所有权利.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // 导航栏滚动效果
+        window.addEventListener('scroll', function() {
+            const navbar = document.getElementById('navbar');
+            if (window.scrollY > 50) {
+                navbar.classList.add('shadow-md');
+                navbar.classList.remove('shadow-sm');
+            } else {
+                navbar.classList.remove('shadow-md');
+                navbar.classList.add('shadow-sm');
+            }
+        });
+        
+        // 移动端菜单切换
+        document.getElementById('menu-toggle').addEventListener('click', function() {
+            const mobileMenu = document.getElementById('mobile-menu');
+            mobileMenu.classList.toggle('hidden');
+        });
+        
+        // 平滑滚动
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                
+                const targetId = this.getAttribute('href');
+                if (targetId === '#') return;
+                
+                const targetElement = document.querySelector(targetId);
+                if (targetElement) {
+                    window.scrollTo({
+                        top: targetElement.offsetTop - 80,
+                        behavior: 'smooth'
+                    });
+                    
+                    // 关闭移动端菜单
+                    document.getElementById('mobile-menu').classList.add('hidden');
+                }
+            });
+        });
+        
+        // 初始化图表
+        window.addEventListener('load', function() {
+            const ctx = document.getElementById('surveyChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
+                    datasets: [{
+                        label: '问卷数量',
+                        data: [65, 78, 90, 81, 95, 112, 130, 125, 140, 160, 175, 190],
+                        borderColor: '#4F46E5',
+                        backgroundColor: 'rgba(79, 70, 229, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }, {
+                        label: '参与人数',
+                        data: [1200, 1900, 2100, 2400, 2800, 3200, 3800, 4200, 4500, 5100, 5800, 6200],
+                        borderColor: '#10B981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
