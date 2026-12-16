@@ -1,0 +1,2259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>问卷设计系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" integrity="sha512-SfTiTlX6kk+qitfevl/7LibUOeJWlt9rbyDn92a1DqWOw9vWG2MFoays0sgObmWazO5BQPiFucnnEAjpAB+/Sw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3B82F6',      // 蓝色 - 单选题
+                        secondary: '#10B981',    // 绿色 - 多选题
+                        neutral: '#6B7280',      // 灰色 - 文本题
+                        accent: '#F59E0B',       // 橙色 - 填空题
+                        purple: '#8B5CF6',       // 紫色 - 评分题
+                        teal: '#0D9488',         // 青色 - 日期题
+                        pink: '#EC4899',         // 粉色 - 下拉选择题
+                        indigo: '#6366F1',       // 靛蓝色 - 矩阵单选题
+                        red: '#EF4444',          // 红色 - 必填标记
+                        light: '#F3F4F6',
+                        dark: '#1F2937',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .transition-height {
+                transition: max-height 0.3s ease;
+            }
+            .drag-handle {
+                cursor: move;
+                user-select: none;
+            }
+            .question-hover {
+                @apply transition-all duration-200 hover:shadow-md;
+            }
+            .btn-effect {
+                @apply transition-all duration-200 hover:shadow-md active:scale-95;
+            }
+            .modal-backdrop {
+                @apply fixed inset-0 bg-black bg-opacity-50 z-50 hidden;
+            }
+            .modal-content {
+                @apply bg-white rounded-lg shadow-xl w-full max-w-2xl mx-4 transform transition-all;
+            }
+            .toast {
+                @apply fixed bottom-4 right-4 px-4 py-3 rounded-md shadow-lg transform translate-y-10 opacity-0 transition-all duration-300 z-50;
+            }
+            .toast.show {
+                @apply translate-y-0 opacity-100;
+            }
+            .tooltip {
+                @apply invisible absolute bg-dark text-white text-xs rounded py-1 px-2 -mt-10 opacity-0 transition-opacity duration-200 z-10 whitespace-nowrap;
+            }
+            .has-tooltip:hover .tooltip {
+                @apply visible opacity-100;
+            }
+            .preview-container {
+                @apply transition-all duration-300 ease-in-out;
+            }
+            .editable-hover {
+                @apply transition-all duration-200 hover:bg-gray-50 rounded-md;
+            }
+            .required-tag {
+                @apply inline-block text-red text-xs font-medium bg-red/10 px-1.5 py-0.5 rounded ml-2;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans text-dark">
+    <!-- 顶部导航栏 - 包含所有按钮 -->
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center space-x-2">
+                    <i class="fa fa-list-alt text-primary text-2xl"></i>
+                    <h1 class="text-xl font-bold text-dark">问卷设计系统</h1>
+                </div>
+                
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="undo-btn" class="px-3 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 btn-effect has-tooltip">
+                        <i class="fa fa-undo mr-1"></i> 撤销
+                        <span class="tooltip">撤销上一步操作</span>
+                    </button>
+                    <button id="copy-btn" class="px-3 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 btn-effect has-tooltip">
+                        <i class="fa fa-copy mr-1"></i> 复制问卷
+                        <span class="tooltip">复制当前问卷为新问卷</span>
+                    </button>
+                    <button id="clear-btn" class="px-3 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 btn-effect has-tooltip">
+                        <i class="fa fa-trash mr-1"></i> 清空问卷
+                        <span class="tooltip">删除所有题目</span>
+                    </button>
+                    <button id="preview-btn" class="px-3 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 btn-effect has-tooltip">
+                        <i class="fa fa-eye mr-1"></i> 预览
+                        <span class="tooltip">查看问卷最终效果</span>
+                    </button>
+                    <button id="settings-btn" class="px-3 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 btn-effect has-tooltip">
+                        <i class="fa fa-cog mr-1"></i> 设置
+                        <span class="tooltip">问卷全局设置</span>
+                    </button>
+                    <button id="save-btn" class="px-3 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary hover:bg-blue-600 btn-effect has-tooltip">
+                        <i class="fa fa-save mr-1"></i> 保存
+                        <span class="tooltip">保存当前编辑内容</span>
+                    </button>
+                    <button id="publish-btn" class="px-3 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-secondary hover:bg-green-600 btn-effect has-tooltip">
+                        <i class="fa fa-paper-plane mr-1"></i> 发布问卷
+                        <span class="tooltip">发布问卷使其可被填写</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-6 flex flex-col lg:flex-row gap-6">
+        <!-- 左侧面板 - 题目类型 -->
+        <div class="lg:w-1/5 bg-white rounded-lg shadow-sm p-4 h-fit">
+            <h2 class="text-lg font-semibold mb-4 pb-2 border-b border-gray-200">添加题目</h2>
+            <div class="space-y-2">
+                <button class="w-full flex items-center p-3 bg-light hover:bg-blue-50 rounded-md transition-colors border border-gray-200 hover:border-primary btn-effect add-question" data-type="single">
+                    <i class="fa fa-dot-circle-o text-primary mr-3 w-5 text-center"></i>
+                    <span>单选题</span>
+                </button>
+                <button class="w-full flex items-center p-3 bg-light hover:bg-green-50 rounded-md transition-colors border border-gray-200 hover:border-secondary btn-effect add-question" data-type="multiple">
+                    <i class="fa fa-check-square-o text-secondary mr-3 w-5 text-center"></i>
+                    <span>多选题</span>
+                </button>
+                <button class="w-full flex items-center p-3 bg-light hover:bg-orange-50 rounded-md transition-colors border border-gray-200 hover:border-accent btn-effect add-question" data-type="text">
+                    <i class="fa fa-font text-accent mr-3 w-5 text-center"></i>
+                    <span>填空题</span>
+                </button>
+                <button class="w-full flex items-center p-3 bg-light hover:bg-gray-50 rounded-md transition-colors border border-gray-200 hover:border-neutral btn-effect add-question" data-type="textarea">
+                    <i class="fa fa-align-left text-neutral mr-3 w-5 text-center"></i>
+                    <span>文本题</span>
+                </button>
+                <button class="w-full flex items-center p-3 bg-light hover:bg-purple-50 rounded-md transition-colors border border-gray-200 hover:border-purple btn-effect add-question" data-type="rating">
+                    <i class="fa fa-star text-purple mr-3 w-5 text-center"></i>
+                    <span>评分题</span>
+                </button>
+                <button class="w-full flex items-center p-3 bg-light hover:bg-teal-50 rounded-md transition-colors border border-gray-200 hover:border-teal btn-effect add-question" data-type="date">
+                    <i class="fa fa-calendar text-teal mr-3 w-5 text-center"></i>
+                    <span>日期题</span>
+                </button>
+                <button class="w-full flex items-center p-3 bg-light hover:bg-pink-50 rounded-md transition-colors border border-gray-200 hover:border-pink btn-effect add-question" data-type="dropdown">
+                    <i class="fa fa-list-ul text-pink mr-3 w-5 text-center"></i>
+                    <span>下拉选择题</span>
+                </button>
+                <button class="w-full flex items-center p-3 bg-light hover:bg-indigo-50 rounded-md transition-colors border border-gray-200 hover:border-indigo btn-effect add-question" data-type="matrix">
+                    <i class="fa fa-table text-indigo mr-3 w-5 text-center"></i>
+                    <span>矩阵单选题</span>
+                </button>
+                <button class="w-full flex items-center p-3 bg-light hover:bg-red-50 rounded-md transition-colors border border-gray-200 hover:border-red btn-effect add-question" data-type="upload">
+                    <i class="fa fa-upload text-red mr-3 w-5 text-center"></i>
+                    <span>文件上传题</span>
+                </button>
+            </div>
+
+            <h2 class="text-lg font-semibold mt-6 mb-4 pb-2 border-b border-gray-200">问卷设置</h2>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">问卷标题</label>
+                    <input type="text" id="survey-title" value="新问卷" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">问卷描述</label>
+                    <textarea id="survey-description" rows="3" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">请填写问卷描述，介绍问卷的目的和内容...</textarea>
+                </div>
+                <div class="flex items-center">
+                    <input type="checkbox" id="require-login" class="h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded">
+                    <label for="require-login" class="ml-2 block text-sm text-gray-700">需要登录才能填写</label>
+                </div>
+                <div class="flex items-center">
+                    <input type="checkbox" id="allow-multiple" class="h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded">
+                    <label for="allow-multiple" class="ml-2 block text-sm text-gray-700">允许重复填写</label>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧主内容区 - 问卷编辑 -->
+        <div class="lg:w-4/5 bg-white rounded-lg shadow-sm p-6">
+            <!-- 可编辑的问卷标题 -->
+            <div class="mb-4 text-center editable-title editable-hover p-2">
+                <h1 id="preview-title" class="text-2xl md:text-3xl font-bold mb-1" contenteditable="false">新问卷</h1>
+                <p class="text-gray-500 text-sm">点击可编辑标题</p>
+            </div>
+            
+            <!-- 可编辑的问卷描述 -->
+            <div class="mb-8 text-center editable-description editable-hover p-2">
+                <p id="preview-description" class="text-gray-600 max-w-3xl mx-auto" contenteditable="false">请填写问卷描述，介绍问卷的目的和内容...</p>
+                <p class="text-gray-500 text-sm mt-1">点击可编辑描述</p>
+            </div>
+
+            <!-- 题目容器 -->
+            <div id="questions-container" class="space-y-6">
+                <!-- 示例单选题 -->
+                <div class="question-item p-4 border border-gray-200 rounded-lg question-hover relative" data-type="single" data-id="q1">
+                    <div class="absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-400 drag-handle">
+                        <i class="fa fa-bars"></i>
+                    </div>
+                    
+                    <div class="ml-6">
+                        <div class="flex flex-wrap justify-between items-start gap-2 mb-3">
+                            <div class="flex items-center flex-wrap gap-2">
+                                <span class="text-sm font-medium bg-primary/10 text-primary px-2 py-1 rounded">单选题</span>
+                                <input type="text" value="您的性别是？" class="text-lg font-medium border-none focus:ring-1 focus:ring-primary p-1 w-full" placeholder="请输入问题">
+                            </div>
+                            <div class="flex space-x-1">
+                                <button class="text-gray-500 hover:text-primary p-1 rounded hover:bg-gray-100 question-required has-tooltip">
+                                    <i class="fa fa-asterisk"></i>
+                                    <span class="tooltip">设为必填项</span>
+                                </button>
+                                <button class="text-gray-500 hover:text-primary p-1 rounded hover:bg-gray-100 question-settings has-tooltip">
+                                    <i class="fa fa-cog"></i>
+                                    <span class="tooltip">题目设置</span>
+                                </button>
+                                <button class="text-gray-500 hover:text-danger p-1 rounded hover:bg-gray-100 delete-question has-tooltip">
+                                    <i class="fa fa-trash"></i>
+                                    <span class="tooltip">删除题目</span>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="space-y-2 options-container">
+                            <div class="flex items-center option-item">
+                                <input type="radio" name="q1" class="mr-3 h-4 w-4 text-primary focus:ring-primary border-gray-300">
+                                <input type="text" value="男" class="flex-1 border-none focus:ring-1 focus:ring-primary p-1">
+                                <button class="text-gray-400 hover:text-danger p-1 ml-2 delete-option has-tooltip">
+                                    <i class="fa fa-times"></i>
+                                    <span class="tooltip">删除选项</span>
+                                </button>
+                            </div>
+                            <div class="flex items-center option-item">
+                                <input type="radio" name="q1" class="mr-3 h-4 w-4 text-primary focus:ring-primary border-gray-300">
+                                <input type="text" value="女" class="flex-1 border-none focus:ring-1 focus:ring-primary p-1">
+                                <button class="text-gray-400 hover:text-danger p-1 ml-2 delete-option has-tooltip">
+                                    <i class="fa fa-times"></i>
+                                    <span class="tooltip">删除选项</span>
+                                </button>
+                            </div>
+                            <div class="flex items-center option-item">
+                                <input type="radio" name="q1" class="mr-3 h-4 w-4 text-primary focus:ring-primary border-gray-300">
+                                <input type="text" value="保密" class="flex-1 border-none focus:ring-1 focus:ring-primary p-1">
+                                <button class="text-gray-400 hover:text-danger p-1 ml-2 delete-option has-tooltip">
+                                    <i class="fa fa-times"></i>
+                                    <span class="tooltip">删除选项</span>
+                                </button>
+                            </div>
+                            <button class="add-option w-full text-center text-primary hover:text-blue-600 py-1 text-sm border border-dashed border-gray-300 rounded mt-1 hover:border-primary transition-colors has-tooltip">
+                                <i class="fa fa-plus mr-1"></i> 添加选项
+                                <span class="tooltip">增加选项</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 示例多选题 -->
+                <div class="question-item p-4 border border-gray-200 rounded-lg question-hover relative" data-type="multiple" data-id="q2">
+                    <div class="absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-400 drag-handle">
+                        <i class="fa fa-bars"></i>
+                    </div>
+                    
+                    <div class="ml-6">
+                        <div class="flex flex-wrap justify-between items-start gap-2 mb-3">
+                            <div class="flex items-center flex-wrap gap-2">
+                                <span class="text-sm font-medium bg-secondary/10 text-secondary px-2 py-1 rounded">多选题</span>
+                                <input type="text" value="您常用的社交软件有哪些？" class="text-lg font-medium border-none focus:ring-1 focus:ring-primary p-1 w-full" placeholder="请输入问题">
+                            </div>
+                            <div class="flex space-x-1">
+                                <button class="text-gray-500 hover:text-primary p-1 rounded hover:bg-gray-100 question-required has-tooltip">
+                                    <i class="fa fa-asterisk"></i>
+                                    <span class="tooltip">设为必填项</span>
+                                </button>
+                                <button class="text-gray-500 hover:text-primary p-1 rounded hover:bg-gray-100 question-settings has-tooltip">
+                                    <i class="fa fa-cog"></i>
+                                    <span class="tooltip">题目设置</span>
+                                </button>
+                                <button class="text-gray-500 hover:text-danger p-1 rounded hover:bg-gray-100 delete-question has-tooltip">
+                                    <i class="fa fa-trash"></i>
+                                    <span class="tooltip">删除题目</span>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="space-y-2 options-container">
+                            <div class="flex items-center option-item">
+                                <input type="checkbox" class="mr-3 h-4 w-4 text-secondary focus:ring-secondary border-gray-300">
+                                <input type="text" value="微信" class="flex-1 border-none focus:ring-1 focus:ring-primary p-1">
+                                <button class="text-gray-400 hover:text-danger p-1 ml-2 delete-option has-tooltip">
+                                    <i class="fa fa-times"></i>
+                                    <span class="tooltip">删除选项</span>
+                                </button>
+                            </div>
+                            <div class="flex items-center option-item">
+                                <input type="checkbox" class="mr-3 h-4 w-4 text-secondary focus:ring-secondary border-gray-300">
+                                <input type="text" value="微博" class="flex-1 border-none focus:ring-1 focus:ring-primary p-1">
+                                <button class="text-gray-400 hover:text-danger p-1 ml-2 delete-option has-tooltip">
+                                    <i class="fa fa-times"></i>
+                                    <span class="tooltip">删除选项</span>
+                                </button>
+                            </div>
+                            <div class="flex items-center option-item">
+                                <input type="checkbox" class="mr-3 h-4 w-4 text-secondary focus:ring-secondary border-gray-300">
+                                <input type="text" value="抖音" class="flex-1 border-none focus:ring-1 focus:ring-primary p-1">
+                                <button class="text-gray-400 hover:text-danger p-1 ml-2 delete-option has-tooltip">
+                                    <i class="fa fa-times"></i>
+                                    <span class="tooltip">删除选项</span>
+                                </button>
+                            </div>
+                            <div class="flex items-center option-item">
+                                <input type="checkbox" class="mr-3 h-4 w-4 text-secondary focus:ring-secondary border-gray-300">
+                                <input type="text" value="QQ" class="flex-1 border-none focus:ring-1 focus:ring-primary p-1">
+                                <button class="text-gray-400 hover:text-danger p-1 ml-2 delete-option has-tooltip">
+                                    <i class="fa fa-times"></i>
+                                    <span class="tooltip">删除选项</span>
+                                </button>
+                            </div>
+                            <button class="add-option w-full text-center text-secondary hover:text-green-600 py-1 text-sm border border-dashed border-gray-300 rounded mt-1 hover:border-secondary transition-colors has-tooltip">
+                                <i class="fa fa-plus mr-1"></i> 添加选项
+                                <span class="tooltip">增加选项</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 添加题目区域 -->
+            <div class="mt-8 text-center">
+                <button id="add-question-btn" class="inline-flex items-center px-4 py-2 border border-dashed border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-600 bg-white hover:bg-gray-50 btn-effect has-tooltip">
+                    <i class="fa fa-plus mr-2"></i> 添加题目
+                    <span class="tooltip">添加新的问卷题目</span>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- 题目类型选择弹窗 -->
+    <div id="question-type-modal" class="modal-backdrop flex items-center justify-center">
+        <div class="modal-content p-6">
+            <h3 class="text-lg font-semibold mb-4">选择题目类型</h3>
+            <div class="grid grid-cols-2 gap-3">
+                <button class="modal-question-type p-4 border border-gray-200 rounded-md hover:border-primary hover:bg-blue-50 transition-colors text-left flex flex-col items-center" data-type="single">
+                    <i class="fa fa-dot-circle-o text-primary text-xl mb-2"></i>
+                    <span>单选题</span>
+                </button>
+                <button class="modal-question-type p-4 border border-gray-200 rounded-md hover:border-secondary hover:bg-green-50 transition-colors text-left flex flex-col items-center" data-type="multiple">
+                    <i class="fa fa-check-square-o text-secondary text-xl mb-2"></i>
+                    <span>多选题</span>
+                </button>
+                <button class="modal-question-type p-4 border border-gray-200 rounded-md hover:border-accent hover:bg-orange-50 transition-colors text-left flex flex-col items-center" data-type="text">
+                    <i class="fa fa-font text-accent text-xl mb-2"></i>
+                    <span>填空题</span>
+                </button>
+                <button class="modal-question-type p-4 border border-gray-200 rounded-md hover:border-neutral hover:bg-gray-50 transition-colors text-left flex flex-col items-center" data-type="textarea">
+                    <i class="fa fa-align-left text-neutral text-xl mb-2"></i>
+                    <span>文本题</span>
+                </button>
+                <button class="modal-question-type p-4 border border-gray-200 rounded-md hover:border-purple hover:bg-purple-50 transition-colors text-left flex flex-col items-center" data-type="rating">
+                    <i class="fa fa-star text-purple text-xl mb-2"></i>
+                    <span>评分题</span>
+                </button>
+                <button class="modal-question-type p-4 border border-gray-200 rounded-md hover:border-teal hover:bg-teal-50 transition-colors text-left flex flex-col items-center" data-type="date">
+                    <i class="fa fa-calendar text-teal text-xl mb-2"></i>
+                    <span>日期题</span>
+                </button>
+                <button class="modal-question-type p-4 border border-gray-200 rounded-md hover:border-pink hover:bg-pink-50 transition-colors text-left flex flex-col items-center" data-type="dropdown">
+                    <i class="fa fa-list-ul text-pink text-xl mb-2"></i>
+                    <span>下拉选择题</span>
+                </button>
+                <button class="modal-question-type p-4 border border-gray-200 rounded-md hover:border-indigo hover:bg-indigo-50 transition-colors text-left flex flex-col items-center" data-type="matrix">
+                    <i class="fa fa-table text-indigo text-xl mb-2"></i>
+                    <span>矩阵单选题</span>
+                </button>
+                <button class="modal-question-type p-4 border border-gray-200 rounded-md hover:border-red hover:bg-red-50 transition-colors text-left flex flex-col items-center" data-type="upload">
+                    <i class="fa fa-upload text-red text-xl mb-2"></i>
+                    <span>文件上传题</span>
+                </button>
+            </div>
+            <div class="mt-5 flex justify-end">
+                <button id="close-modal" class="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 btn-effect">
+                    取消
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 题目设置弹窗 -->
+    <div id="question-settings-modal" class="modal-backdrop flex items-center justify-center">
+        <div class="modal-content p-6 max-w-2xl">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-semibold">题目设置</h3>
+                <button id="close-settings-modal" class="text-gray-500 hover:text-gray-700">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">题目描述（可选）</label>
+                    <textarea id="question-description" rows="2" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="添加对本题目的详细说明..."></textarea>
+                </div>
+                
+                <div id="options-settings" class="hidden">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">选项设置</label>
+                        <div class="flex items-center mb-2">
+                            <input type="checkbox" id="randomize-options" class="h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded">
+                            <label for="randomize-options" class="ml-2 block text-sm text-gray-700">随机打乱选项顺序</label>
+                        </div>
+                        <div class="flex items-center">
+                            <input type="checkbox" id="allow-other" class="h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded">
+                            <label for="allow-other" class="ml-2 block text-sm text-gray-700">允许其他选项（添加"其他"输入框）</label>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="multiple-settings" class="hidden">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">选择限制</label>
+                        <div class="flex items-center space-x-4">
+                            <div class="flex-1">
+                                <label for="min-select" class="block text-xs text-gray-500 mb-1">最少选择</label>
+                                <input type="number" id="min-select" min="0" value="0" class="w-full px-3 py-1 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                            </div>
+                            <div class="flex-1">
+                                <label for="max-select" class="block text-xs text-gray-500 mb-1">最多选择</label>
+                                <input type="number" id="max-select" min="1" value="0" class="w-full px-3 py-1 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                                <p class="text-xs text-gray-500 mt-1">0表示不限制</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="text-settings" class="hidden">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">输入限制</label>
+                        <div class="flex items-center space-x-4">
+                            <div class="flex-1">
+                                <label for="min-length" class="block text-xs text-gray-500 mb-1">最小长度</label>
+                                <input type="number" id="min-length" min="0" value="0" class="w-full px-3 py-1 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                            </div>
+                            <div class="flex-1">
+                                <label for="max-length" class="block text-xs text-gray-500 mb-1">最大长度</label>
+                                <input type="number" id="max-length" min="1" value="0" class="w-full px-3 py-1 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                                <p class="text-xs text-gray-500 mt-1">0表示不限制</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-2">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">输入类型</label>
+                        <select id="input-type" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                            <option value="text">任意文本</option>
+                            <option value="number">数字</option>
+                            <option value="email">邮箱</option>
+                            <option value="phone">手机号</option>
+                            <option value="url">网址</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div id="upload-settings" class="hidden">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">文件类型限制</label>
+                        <div class="flex flex-wrap gap-2 mb-3">
+                            <label class="inline-flex items-center">
+                                <input type="checkbox" name="file-type" value="image" checked class="h-4 w-4 text-red focus:ring-red border-gray-300 rounded">
+                                <span class="ml-1 text-sm">图片</span>
+                            </label>
+                            <label class="inline-flex items-center">
+                                <input type="checkbox" name="file-type" value="doc" checked class="h-4 w-4 text-red focus:ring-red border-gray-300 rounded">
+                                <span class="ml-1 text-sm">文档</span>
+                            </label>
+                            <label class="inline-flex items-center">
+                                <input type="checkbox" name="file-type" value="video" class="h-4 w-4 text-red focus:ring-red border-gray-300 rounded">
+                                <span class="ml-1 text-sm">视频</span>
+                            </label>
+                            <label class="inline-flex items-center">
+                                <input type="checkbox" name="file-type" value="audio" class="h-4 w-4 text-red focus:ring-red border-gray-300 rounded">
+                                <span class="ml-1 text-sm">音频</span>
+                            </label>
+                            <label class="inline-flex items-center">
+                                <input type="checkbox" name="file-type" value="zip" class="h-4 w-4 text-red focus:ring-red border-gray-300 rounded">
+                                <span class="ml-1 text-sm">压缩包</span>
+                            </label>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">最大文件大小 (MB)</label>
+                            <input type="number" id="max-file-size" min="1" value="10" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red focus:border-transparent">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-6 flex justify-end space-x-3">
+                <button id="cancel-settings" class="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 btn-effect">
+                    取消
+                </button>
+                <button id="save-settings" class="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary hover:bg-blue-600 btn-effect">
+                    保存设置
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 全局设置弹窗 -->
+    <div id="global-settings-modal" class="modal-backdrop flex items-center justify-center">
+        <div class="modal-content p-6 max-w-3xl">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-semibold">问卷全局设置</h3>
+                <button id="close-global-settings" class="text-gray-500 hover:text-gray-700">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <h4 class="font-medium mb-3 text-gray-800">基本设置</h4>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">问卷标题</label>
+                            <input type="text" id="global-title" value="新问卷" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">问卷描述</label>
+                            <textarea id="global-description" rows="3" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">请填写问卷描述，介绍问卷的目的和内容...</textarea>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">问卷截止日期</label>
+                            <input type="date" id="expire-date" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                        </div>
+                    </div>
+                </div>
+                
+                <div>
+                    <h4 class="font-medium mb-3 text-gray-800">高级设置</h4>
+                    <div class="space-y-3">
+                        <div class="flex items-center">
+                            <input type="checkbox" id="global-require-login" class="h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded">
+                            <label for="global-require-login" class="ml-2 block text-sm text-gray-700">需要登录才能填写</label>
+                        </div>
+                        <div class="flex items-center">
+                            <input type="checkbox" id="global-allow-multiple" class="h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded">
+                            <label for="global-allow-multiple" class="ml-2 block text-sm text-gray-700">允许重复填写</label>
+                        </div>
+                        <div class="flex items-center">
+                            <input type="checkbox" id="anonymous" class="h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded">
+                            <label for="anonymous" class="ml-2 block text-sm text-gray-700">匿名填写</label>
+                        </div>
+                        <div class="flex items-center">
+                            <input type="checkbox" id="show-progress" class="h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded">
+                            <label for="show-progress" class="ml-2 block text-sm text-gray-700">显示填写进度</label>
+                        </div>
+                        <div class="flex items-center">
+                            <input type="checkbox" id="randomize-questions" class="h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded">
+                            <label for="randomize-questions" class="ml-2 block text-sm text-gray-700">随机打乱题目顺序</label>
+                        </div>
+                    </div>
+                    
+                    <h4 class="font-medium mt-6 mb-3 text-gray-800">提交设置</h4>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">提交后显示</label>
+                            <select id="submit-action" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                                <option value="message">显示感谢信息</option>
+                                <option value="url">跳转至指定URL</option>
+                                <option value="close">自动关闭页面</option>
+                            </select>
+                        </div>
+                        <div id="thank-you-message-container">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">感谢信息</label>
+                            <textarea id="thank-you-message" rows="2" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">感谢您完成问卷！</textarea>
+                        </div>
+                        <div id="redirect-url-container" class="hidden">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">跳转URL</label>
+                            <input type="url" id="redirect-url" placeholder="https://example.com/thankyou" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-6 flex justify-end space-x-3">
+                <button id="cancel-global-settings" class="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 btn-effect">
+                    取消
+                </button>
+                <button id="save-global-settings" class="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary hover:bg-blue-600 btn-effect">
+                    保存设置
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 预览弹窗 -->
+    <div id="preview-modal" class="modal-backdrop flex items-center justify-center p-4">
+        <div class="modal-content max-w-3xl max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-semibold">问卷预览</h3>
+                <div class="flex space-x-2">
+                    <button class="preview-device-btn active px-2 py-1 text-sm border border-gray-300 rounded bg-primary text-white" data-device="desktop">
+                        <i class="fa fa-desktop"></i>
+                    </button>
+                    <button class="preview-device-btn px-2 py-1 text-sm border border-gray-300 rounded" data-device="tablet">
+                        <i class="fa fa-tablet"></i>
+                    </button>
+                    <button class="preview-device-btn px-2 py-1 text-sm border border-gray-300 rounded" data-device="mobile">
+                        <i class="fa fa-mobile"></i>
+                    </button>
+                    <button id="close-preview" class="text-gray-500 hover:text-gray-700">
+                        <i class="fa fa-times"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div id="preview-content" class="p-4 border-t border-gray-200 preview-container">
+                <!-- 预览内容将在这里动态生成 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 发布弹窗 -->
+    <div id="publish-modal" class="modal-backdrop flex items-center justify-center">
+        <div class="modal-content p-6 max-w-lg">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-semibold">发布问卷</h3>
+                <button id="close-publish" class="text-gray-500 hover:text-gray-700">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="mb-5">
+                <p class="text-gray-600 mb-4">确认发布问卷？发布后，用户将可以访问并填写您的问卷。</p>
+                
+                <div class="p-4 bg-blue-50 border border-blue-100 rounded-md mb-4">
+                    <div class="flex items-start">
+                        <i class="fa fa-info-circle text-primary mt-0.5 mr-3"></i>
+                        <div>
+                            <p class="text-sm text-gray-700">发布后您仍然可以编辑问卷内容，但已收集的答卷数据不会受到影响。</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">访问权限</label>
+                    <select id="access-permission" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                        <option value="public">公开访问 - 任何人都可以填写</option>
+                        <option value="password">密码保护 - 需要密码才能填写</option>
+                        <option value="private">私有 - 仅通过邀请链接访问</option>
+                    </select>
+                </div>
+                
+                <div id="password-protection" class="mt-3 hidden">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">访问密码</label>
+                    <input type="text" id="access-password" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="设置访问密码">
+                </div>
+            </div>
+            
+            <div class="mt-6 flex justify-end space-x-3">
+                <button id="cancel-publish" class="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 btn-effect">
+                    取消
+                </button>
+                <button id="confirm-publish" class="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-secondary hover:bg-green-600 btn-effect">
+                    确认发布
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 发布成功弹窗 -->
+    <div id="publish-success-modal" class="modal-backdrop flex items-center justify-center">
+        <div class="modal-content p-6 max-w-md text-center">
+            <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i class="fa fa-check text-2xl text-secondary"></i>
+            </div>
+            <h3 class="text-lg font-semibold mb-2">发布成功！</h3>
+            <p class="text-gray-600 mb-4">您的问卷已成功发布，可以开始收集答卷了。</p>
+            
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-1 text-left">问卷链接</label>
+                <div class="flex">
+                    <input type="text" id="survey-url" value="https://survey.example.com/s/abc123" readonly class="flex-1 px-3 py-2 border border-gray-300 rounded-l-md focus:outline-none bg-gray-50">
+                    <button id="copy-url" class="px-3 py-2 border border-gray-300 bg-gray-100 text-gray-700 rounded-r-md hover:bg-gray-200 btn-effect">
+                        <i class="fa fa-copy"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="flex flex-col sm:flex-row gap-3 justify-center mt-6">
+                <button id="close-publish-success" class="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 btn-effect">
+                    完成
+                </button>
+                <button id="view-results" class="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary hover:bg-blue-600 btn-effect">
+                    <i class="fa fa-bar-chart mr-1"></i> 查看结果
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 提示框 -->
+    <div id="toast" class="toast bg-dark text-white">
+        操作成功
+    </div>
+
+    <script>
+        // 存储操作历史，用于撤销功能
+        const history = [];
+        let historyIndex = -1;
+        let currentEditedQuestion = null; // 当前正在编辑的题目
+        
+        // 生成唯一ID
+        function generateId() {
+            return 'q' + Math.floor(Math.random() * 10000);
+        }
+        
+        // 保存当前状态到历史记录
+        function saveState() {
+            // 如果不是在历史记录末尾，清除后面的记录
+            if (historyIndex < history.length - 1) {
+                history.splice(historyIndex + 1);
+            }
+            
+            // 保存当前问题容器的HTML
+            const state = {
+                questions: document.getElementById('questions-container').innerHTML,
+                title: document.getElementById('survey-title').value,
+                description: document.getElementById('survey-description').value
+            };
+            
+            history.push(state);
+            historyIndex = history.length - 1;
+            
+            // 限制历史记录数量
+            if (history.length > 20) {
+                history.shift();
+                historyIndex--;
+            }
+        }
+        
+        // 撤销操作
+        function undo() {
+            if (historyIndex > 0) {
+                historyIndex--;
+                const state = history[historyIndex];
+                
+                document.getElementById('questions-container').innerHTML = state.questions;
+                document.getElementById('survey-title').value = state.title;
+                document.getElementById('survey-description').value = state.description;
+                document.getElementById('preview-title').textContent = state.title;
+                document.getElementById('preview-description').textContent = state.description;
+                document.getElementById('global-title').value = state.title;
+                document.getElementById('global-description').value = state.description;
+                
+                // 重新绑定事件
+                document.querySelectorAll('.question-item').forEach(question => {
+                    bindQuestionEvents(question);
+                });
+                
+                showToast('已撤销上一步操作');
+            } else if (historyIndex === 0) {
+                historyIndex--;
+                document.getElementById('questions-container').innerHTML = '';
+                showToast('已回到初始状态');
+            } else {
+                showToast('没有可撤销的操作', 'warning');
+            }
+        }
+
+        // 更新问卷标题和描述
+        document.getElementById('survey-title').addEventListener('input', function() {
+            const title = this.value;
+            document.getElementById('preview-title').textContent = title;
+            document.getElementById('global-title').value = title;
+            saveState();
+        });
+
+        document.getElementById('survey-description').addEventListener('input', function() {
+            const description = this.value;
+            document.getElementById('preview-description').textContent = description;
+            document.getElementById('global-description').value = description;
+            saveState();
+        });
+
+        // 可编辑的标题和描述
+        const previewTitle = document.getElementById('preview-title');
+        const previewDescription = document.getElementById('preview-description');
+        
+        // 标题编辑功能
+        previewTitle.addEventListener('click', function() {
+            this.contentEditable = true;
+            this.focus();
+            this.classList.add('bg-gray-50', 'p-2', 'rounded-md');
+            
+            // 创建一个临时的选择范围以选中内容
+            const range = document.createRange();
+            range.selectNodeContents(this);
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(range);
+        });
+        
+        previewTitle.addEventListener('blur', function() {
+            this.contentEditable = false;
+            this.classList.remove('bg-gray-50', 'p-2', 'rounded-md');
+            
+            // 更新相关输入框
+            const title = this.textContent;
+            document.getElementById('survey-title').value = title;
+            document.getElementById('global-title').value = title;
+            saveState();
+        });
+        
+        // 描述编辑功能
+        previewDescription.addEventListener('click', function() {
+            this.contentEditable = true;
+            this.focus();
+            this.classList.add('bg-gray-50', 'p-2', 'rounded-md');
+        });
+        
+        previewDescription.addEventListener('blur', function() {
+            this.contentEditable = false;
+            this.classList.remove('bg-gray-50', 'p-2', 'rounded-md');
+            
+            // 更新相关输入框
+            const description = this.textContent;
+            document.getElementById('survey-description').value = description;
+            document.getElementById('global-description').value = description;
+            saveState();
+        });
+
+        // 打开题目类型选择弹窗
+        document.getElementById('add-question-btn').addEventListener('click', function() {
+            document.getElementById('question-type-modal').classList.remove('hidden');
+        });
+
+        // 关闭弹窗
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+        }
+
+        document.getElementById('close-modal').addEventListener('click', function() {
+            closeModal('question-type-modal');
+        });
+        
+        document.getElementById('close-settings-modal').addEventListener('click', function() {
+            closeModal('question-settings-modal');
+        });
+        
+        document.getElementById('cancel-settings').addEventListener('click', function() {
+            closeModal('question-settings-modal');
+        });
+        
+        document.getElementById('close-global-settings').addEventListener('click', function() {
+            closeModal('global-settings-modal');
+        });
+        
+        document.getElementById('cancel-global-settings').addEventListener('click', function() {
+            closeModal('global-settings-modal');
+        });
+        
+        document.getElementById('close-preview').addEventListener('click', function() {
+            closeModal('preview-modal');
+        });
+        
+        document.getElementById('close-publish').addEventListener('click', function() {
+            closeModal('publish-modal');
+        });
+        
+        document.getElementById('cancel-publish').addEventListener('click', function() {
+            closeModal('publish-modal');
+        });
+        
+        document.getElementById('close-publish-success').addEventListener('click', function() {
+            closeModal('publish-success-modal');
+        });
+        
+        document.getElementById('view-results').addEventListener('click', function() {
+            closeModal('publish-success-modal');
+            showToast('正在跳转到结果页面...');
+            // 实际应用中这里会跳转到结果页面
+        });
+
+        // 点击弹窗外部关闭弹窗
+        document.querySelectorAll('.modal-backdrop').forEach(modal => {
+            modal.addEventListener('click', function(e) {
+                if (e.target === this) {
+                    this.classList.add('hidden');
+                }
+            });
+        });
+
+        // 从左侧面板添加题目
+        document.querySelectorAll('.add-question').forEach(button => {
+            button.addEventListener('click', function() {
+                const type = this.getAttribute('data-type');
+                addQuestion(type);
+            });
+        });
+
+        // 从弹窗添加题目
+        document.querySelectorAll('.modal-question-type').forEach(button => {
+            button.addEventListener('click', function() {
+                const type = this.getAttribute('data-type');
+                addQuestion(type);
+                closeModal('question-type-modal');
+            });
+        });
+
+        // 添加题目函数
+        function addQuestion(type) {
+            const questionId = generateId();
+            const container = document.getElementById('questions-container');
+            let questionHTML = '';
+            
+            // 根据题型设置样式和内容
+            const typeConfig = {
+                single: {
+                    label: '单选题',
+                    bgColor: 'bg-primary/10',
+                    textColor: 'text-primary',
+                    icon: 'fa-dot-circle-o'
+                },
+                multiple: {
+                    label: '多选题',
+                    bgColor: 'bg-secondary/10',
+                    textColor: 'text-secondary',
+                    icon: 'fa-check-square-o'
+                },
+                text: {
+                    label: '填空题',
+                    bgColor: 'bg-accent/10',
+                    textColor: 'text-accent',
+                    icon: 'fa-font'
+                },
+                textarea: {
+                    label: '文本题',
+                    bgColor: 'bg-neutral/10',
+                    textColor: 'text-neutral',
+                    icon: 'fa-align-left'
+                },
+                rating: {
+                    label: '评分题',
+                    bgColor: 'bg-purple/10',
+                    textColor: 'text-purple',
+                    icon: 'fa-star'
+                },
+                date: {
+                    label: '日期题',
+                    bgColor: 'bg-teal/10',
+                    textColor: 'text-teal',
+                    icon: 'fa-calendar'
+                },
+                dropdown: {
+                    label: '下拉选择题',
+                    bgColor: 'bg-pink/10',
+                    textColor: 'text-pink',
+                    icon: 'fa-list-ul'
+                },
+                matrix: {
+                    label: '矩阵单选题',
+                    bgColor: 'bg-indigo/10',
+                    textColor: 'text-indigo',
+                    icon: 'fa-table'
+                },
+                upload: {
+                    label: '文件上传题',
+                    bgColor: 'bg-red/10',
+                    textColor: 'text-red',
+                    icon: 'fa-upload'
+                }
+            };
+            
+            const config = typeConfig[type];
+            
+            switch(type) {
+                case 'single':
+                    questionHTML = `
+                    <div class="question-item p-4 border border-gray-200 rounded-lg question-hover relative" data-type="single" data-id="${questionId}">
+                        <div class="absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-400 drag-handle">
+                            <i class="fa fa-bars"></i>
+                        </div>
+                        
+                        <div class="ml-6">
+                            <div class="flex flex-wrap justify-between items-start gap-2 mb-3">
+                                <div class="flex items-center flex-wrap gap-2">
+                                    <span class="text-sm font-medium ${config.bgColor} ${config.textColor} px-2 py-1 rounded">${config.label}</span>
+                                    <input type="text" value="请输入单选题" class="text-lg font-medium border-none focus:ring-1 focus:ring-primary p-1 w-full" placeholder="请输入问题">
+                                </div>
+                                <div class="flex space-x-1">
+                                    <button class="text-gray-500 hover:text-primary p-1 rounded hover:bg-gray-100 question-required has-tooltip">
+                                        <i class="fa fa-asterisk"></i>
+                                        <span class="tooltip">设为必填项</span>
+                                    </button>
+                                    <button class="text-gray-500 hover:text-primary p-1 rounded hover:bg-gray-100 question-settings has-tooltip">
+                                        <i class="fa fa-cog"></i>
+                                        <span class="tooltip">题目设置</span>
+                                    </button>
+                                    <button class="text-gray-500 hover:text-danger p-1 rounded hover:bg-gray-100 delete-question has-tooltip">
+                                        <i class="fa fa-trash"></i>
+                                        <span class="tooltip">删除题目</span>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="space-y-2 options-container">
+                                <div class="flex items-center option-item">
+                                    <input type="radio" name="${questionId}" class="mr-3 h-4 w-4 ${config.textColor} focus:ring-${config.textColor.replace('text-', '')} border-gray-300">
+                                    <input type="text" value="选项1" class="flex-1 border-none focus:ring-1 focus:ring-primary p-1">
+                                    <button class="text-gray-400 hover:text-danger p-1 ml-2 delete-option has-tooltip">
+                                        <i class="fa fa-times"></i>
+                                        <span class="tooltip">删除选项</span>
+                                    </button>
+                                </div>
+                                <div class="flex items-center option-item">
+                                    <input type="radio" name="${questionId}" class="mr-3 h-4 w-4 ${config.textColor} focus:ring-${config.textColor.replace('text-', '')} border-gray-300">
+                                    <input type="text" value="选项2" class="flex-1 border-none focus:ring-1 focus:ring-primary p-1">
+                                    <button class="text-gray-400 hover:text-danger p-1 ml-2 delete-option has-tooltip">
+                                        <i class="fa fa-times"></i>
+                                        <span class="tooltip">删除选项</span>
+                                    </button>
+                                </div>
+                                <button class="add-option w-full text-center ${config.textColor} hover:text-${config.textColor.replace('text-', '') + '-600'} py-1 text-sm border border-dashed border-gray-300 rounded mt-1 hover:border-${config.textColor.replace('text-', '')} transition-colors has-tooltip">
+                                    <i class="fa fa-plus mr-1"></i> 添加选项
+                                    <span class="tooltip">增加选项</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    `;
+                    break;
+                    
+                case 'multiple':
+                    questionHTML = `
+                    <div class="question-item p-4 border border-gray-200 rounded-lg question-hover relative" data-type="multiple" data-id="${questionId}">
+                        <div class="absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-400 drag-handle">
+                            <i class="fa fa-bars"></i>
+                        </div>
+                        
+                        <div class="ml-6">
+                            <div class="flex flex-wrap justify-between items-start gap-2 mb-3">
+                                <div class="flex items-center flex-wrap gap-2">
+                                    <span class="text-sm font-medium ${config.bgColor} ${config.textColor} px-2 py-1 rounded">${config.label}</span>
+                                    <input type="text" value="请输入多选题" class="text-lg font-medium border-none focus:ring-1 focus:ring-primary p-1 w-full" placeholder="请输入问题">
+                                </div>
+                                <div class="flex space-x-1">
+                                    <button class="text-gray-500 hover:text-primary p-1 rounded hover:bg-gray-100 question-required has-tooltip">
+                                        <i class="fa fa-asterisk"></i>
+                                        <span class="tooltip">设为必填项</span>
+                                    </button>
+                                    <button class="text-gray-500 hover:text-primary p-1 rounded hover:bg-gray-100 question-settings has-tooltip">
+                                        <i class="fa fa-cog"></i>
+                                        <span class="tooltip">题目设置</span>
+                                    </button>
+                                    <button class="text-gray-500 hover:text-danger p-1 rounded hover:bg-gray-100 delete-question has-tooltip">
+                                        <i class="fa fa-trash"></i>
+                                        <span class="tooltip">删除题目</span>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="space-y-2 options-container">
+                                <div class="flex items-center option-item">
+                                    <input type="checkbox" class="mr-3 h-4 w-4 ${config.textColor} focus:ring-${config.textColor.replace('text-', '')} border-gray-300">
+                                    <input type="text" value="选项1" class="flex-1 border-none focus:ring-1 focus:ring-primary p-1">
+                                    <button class="text-gray-400 hover:text-danger p-1 ml-2 delete-option has-tooltip">
+                                        <i class="fa fa-times"></i>
+                                        <span class="tooltip">删除选项</span>
+                                    </button>
+                                </div>
+                                <div class="flex items-center option-item">
+                                    <input type="checkbox" class="mr-3 h-4 w-4 ${config.textColor} focus:ring-${config.textColor.replace('text-', '')} border-gray-300">
+                                    <input type="text" value="选项2" class="flex-1 border-none focus:ring-1 focus:ring-primary p-1">
+                                    <button class="text-gray-400 hover:text-danger p-1 ml-2 delete-option has-tooltip">
+                                        <i class="fa fa-times"></i>
+                                        <span class="tooltip">删除选项</span>
+                                    </button>
+                                </div>
+                                <button class="add-option w-full text-center ${config.textColor} hover:text-${config.textColor.replace('text-', '') + '-600'} py-1 text-sm border border-dashed border-gray-300 rounded mt-1 hover:border-${config.textColor.replace('text-', '')} transition-colors has-tooltip">
+                                    <i class="fa fa-plus mr-1"></i> 添加选项
+                                    <span class="tooltip">增加选项</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    `;
+                    break;
+                    
+                case 'text':
+                    questionHTML = `
+                    <div class="question-item p-4 border border-gray-200 rounded-lg question-hover relative" data-type="text" data-id="${questionId}">
+                        <div class="absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-400 drag-handle">
+                            <i class="fa fa-bars"></i>
+                        </div>
+                        
+                        <div class="ml-6">
+                            <div class="flex flex-wrap justify-between items-start gap-2 mb-3">
+                                <div class="flex items-center flex-wrap gap-2">
+                                    <span class="text-sm font-medium ${config.bgColor} ${config.textColor} px-2 py-1 rounded">${config.label}</span>
+                                    <input type="text" value="请输入填空题" class="text-lg font-medium border-none focus:ring-1 focus:ring-primary p-1 w-full" placeholder="请输入问题">
+                                </div>
+                                <div class="flex space-x-1">
+                                    <button class="text-gray-500 hover:text-primary p-1 rounded hover:bg-gray-100 question-required has-tooltip">
+                                        <i class="fa fa-asterisk"></i>
+                                        <span class="tooltip">设为必填项</span>
+                                    </button>
+                                    <button class="text-gray-500 hover:text-primary p-1 rounded hover:bg-gray-100 question-settings has-tooltip">
+                                        <i class="fa fa-cog"></i>
+                                        <span class="tooltip">题目设置</span>
+                                    </button>
+                                    <button class="text-gray-500 hover:text-danger p-1 rounded hover:bg-gray-100 delete-question has-tooltip">
+                                        <i class="fa fa-trash"></i>
+                                        <span class="tooltip">删除题目</span>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-2">
+                                <input type="text" placeholder="请输入答案" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-${config.textColor.replace('text-', '')} focus:border-transparent text-gray-700" disabled readonly>
+                                <p class="text-sm text-gray-500 mt-1">用户将在此处输入答案</p>
+                            </div>
+                        </div>
+                    </div>
+                    `;
+                    break;
+                    
+                case 'textarea':
+                    questionHTML = `
+                    <div class="question-item p-4 border border-gray-200 rounded-lg question-hover relative" data-type="textarea" data-id="${questionId}">
+                        <div class="absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-400 drag-handle">
+                            <i class="fa fa-bars"></i>
+                        </div>
+                        
+                        <div class="ml-6">
+                            <div class="flex flex-wrap justify-between items-start gap-2 mb-3">
+                                <div class="flex items-center flex-wrap gap-2">
+                                    <span class="text-sm font-medium ${config.bgColor} ${config.textColor} px-2 py-1 rounded">${config.label}</span>
+                                    <input type="text" value="请输入文本题" class="text-lg font-medium border-none focus:ring-1 focus:ring-primary p-1 w-full" placeholder="请输入问题">
+                                </div>
+                                <div class="flex space-x-1">
+                                    <button class="text-gray-500 hover:text-primary p-1 rounded hover:bg-gray-100 question-required has-tooltip">
+                                        <i class="fa fa-asterisk"></i>
+                                        <span class="tooltip">设为必填项</span>
+                                    </button>
+                                    <button class="text-gray-500 hover:text-primary p-1 rounded hover:bg-gray-100 question-settings has-tooltip">
+                                        <i class="fa fa-cog"></i>
+                                        <span class="tooltip">题目设置</span>
+                                    </button>
+                                    <button class="text-gray-500 hover:text-danger p-1 rounded hover:bg-gray-100 delete-question has-tooltip">
+                                        <i class="fa fa-trash"></i>
+                                        <span class="tooltip">删除题目</span>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-2">
+                                <textarea rows="4" placeholder="请输入详细答案..." class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-${config.textColor.replace('text-', '')} focus:border-transparent text-gray-700" disabled readonly></textarea>
+                                <p class="text-sm text-gray-500 mt-1">用户将在此处输入详细答案</p>
+                            </div>
+                        </div>
+                    </div>
+                    `;
+                    break;
+                    
+                case 'rating':
+                    questionHTML = `
+                    <div class="question-item p-4 border border-gray-200 rounded-lg question-hover relative" data-type="rating" data-id="${questionId}">
+                        <div class="absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-400 drag-handle">
+                            <i class="fa fa-bars"></i>
+                        </div>
+                        
+                        <div class="ml-6">
+                            <div class="flex flex-wrap justify-between items-start gap-2 mb-3">
+                                <div class="flex items-center flex-wrap gap-2">
+                                    <span class="text-sm font-medium ${config.bgColor} ${config.textColor} px-2 py-1 rounded">${config.label}</span>
+                                    <input type="text" value="请输入评分题" class="text-lg font-medium border-none focus:ring-1 focus:ring-primary p-1 w-full" placeholder="请输入问题">
+                                </div>
+                                <div class="flex space-x-1">
+                                    <button class="text-gray-500 hover:text-primary p-1 rounded hover:bg-gray-100 question-required has-tooltip">
+                                        <i class="fa fa-asterisk"></i>
+                                        <span class="tooltip">设为必填项</span>
+                                    </button>
+                                    <button class="text-gray-500 hover:text-primary p-1 rounded hover:bg-gray-100 question-settings has-tooltip">
+                                        <i class="fa fa-cog"></i>
+                                        <span class="tooltip">题目设置</span>
+                                    </button>
+                                    <button class="text-gray-500 hover:text-danger p-1 rounded hover:bg-gray-100 delete-question has-tooltip">
+                                        <i class="fa fa-trash"></i>
+                                        <span class="tooltip">删除题目</span>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-2 flex items-center justify-between">
+                                <input type="text" value="最低分" class="w-24 px-3 py-1 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-${config.textColor.replace('text-', '')} focus:border-transparent">
+                                
+                                <div class="flex space-x-2">
+                                    <span class="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center">1</span>
+                                    <span class="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center">2</span>
+                                    <span class="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center">3</span>
+                                    <span class="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center">4</span>
+                                    <span class="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center">5</span>
+                                </div>
+                                
+                                <input type="text" value="最高分" class="w-24 px-3 py-1 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-${config.textColor.replace('text-', '')} focus:border-transparent text-right">
+                            </div>
+                            
+                            <div class="mt-2 flex items-center">
+                                <label class="text-sm text-gray-600 mr-2">评分等级：</label>
+                                <select class="border border-gray-300 rounded-md px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-${config.textColor.replace('text-', '')} focus:border-transparent">
+                                    <option value="5">5星</option>
+                                    <option value="10">10星</option>
+                                    <option value="100">百分制</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    `;
+                    break;
+                    
+                case 'date':
+                    questionHTML = `
+                    <div class="question-item p-4 border border-gray-200 rounded-lg question-hover relative" data-type="date" data-id="${questionId}">
+                        <div class="absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-400 drag-handle">
+                            <i class="fa fa-bars"></i>
+                        </div>
+                        
+                        <div class="ml-6">
+                            <div class="flex flex-wrap justify-between items-start gap-2 mb-3">
+                                <div class="flex items-center flex-wrap gap-2">
+                                    <span class="text-sm font-medium ${config.bgColor} ${config.textColor} px-2 py-1 rounded">${config.label}</span>
+                                    <input type="text" value="请输入日期题" class="text-lg font-medium border-none focus:ring-1 focus:ring-primary p-1 w-full" placeholder="请输入问题">
+                                </div>
+                                <div class="flex space-x-1">
+                                    <button class="text-gray-500 hover:text-primary p-1 rounded hover:bg-gray-100 question-required has-tooltip">
+                                        <i class="fa fa-asterisk"></i>
+                                        <span class="tooltip">设为必填项</span>
+                                    </button>
+                                    <button class="text-gray-500 hover:text-primary p-1 rounded hover:bg-gray-100 question-settings has-tooltip">
+                                        <i class="fa fa-cog"></i>
+                                        <span class="tooltip">题目设置</span>
+                                    </button>
+                                    <button class="text-gray-500 hover:text-danger p-1 rounded hover:bg-gray-100 delete-question has-tooltip">
+                                        <i class="fa fa-trash"></i>
+                                        <span class="tooltip">删除题目</span>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-2">
+                                <input type="date" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-${config.textColor.replace('text-', '')} focus:border-transparent text-gray-700" disabled readonly>
+                                <p class="text-sm text-gray-500 mt-1">用户将在此处选择日期</p>
+                            </div>
+                        </div>
+                    </div>
+                    `;
+                    break;
+                    
+                case 'dropdown':
+                    questionHTML = `
+                    <div class="question-item p-4 border border-gray-200 rounded-lg question-hover relative" data-type="dropdown" data-id="${questionId}">
+                        <div class="absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-400 drag-handle">
+                            <i class="fa fa-bars"></i>
+                        </div>
+                        
+                        <div class="ml-6">
+                            <div class="flex flex-wrap justify-between items-start gap-2 mb-3">
+                                <div class="flex items-center flex-wrap gap-2">
+                                    <span class="text-sm font-medium ${config.bgColor} ${config.textColor} px-2 py-1 rounded">${config.label}</span>
+                                    <input type="text" value="请输入下拉选择题" class="text-lg font-medium border-none focus:ring-1 focus:ring-primary p-1 w-full" placeholder="请输入问题">
+                                </div>
+                                <div class="flex space-x-1">
+                                    <button class="text-gray-500 hover:text-primary p-1 rounded hover:bg-gray-100 question-required has-tooltip">
+                                        <i class="fa fa-asterisk"></i>
+                                        <span class="tooltip">设为必填项</span>
+                                    </button>
+                                    <button class="text-gray-500 hover:text-primary p-1 rounded hover:bg-gray-100 question-settings has-tooltip">
+                                        <i class="fa fa-cog"></i>
+                                        <span class="tooltip">题目设置</span>
+                                    </button>
+                                    <button class="text-gray-500 hover:text-danger p-1 rounded hover:bg-gray-100 delete-question has-tooltip">
+                                        <i class="fa fa-trash"></i>
+                                        <span class="tooltip">删除题目</span>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="space-y-2 options-container">
+                                <div class="flex items-center option-item">
+                                    <i class="fa fa-chevron-right text-gray-400 mr-3"></i>
+                                    <input type="text" value="选项1" class="flex-1 border-none focus:ring-1 focus:ring-primary p-1">
+                                    <button class="text-gray-400 hover:text-danger p-1 ml-2 delete-option has-tooltip">
+                                        <i class="fa fa-times"></i>
+                                        <span class="tooltip">删除选项</span>
+                                    </button>
+                                </div>
+                                <div class="flex items-center option-item">
+                                    <i class="fa fa-chevron-right text-gray-400 mr-3"></i>
+                                    <input type="text" value="选项2" class="flex-1 border-none focus:ring-1 focus:ring-primary p-1">
+                                    <button class="text-gray-400 hover:text-danger p-1 ml-2 delete-option has-tooltip">
+                                        <i class="fa fa-times"></i>
+                                        <span class="tooltip">删除选项</span>
+                                    </button>
+                                </div>
+                                <div class="flex items-center option-item">
+                                    <i class="fa fa-chevron-right text-gray-400 mr-3"></i>
+                                    <input type="text" value="选项3" class="flex-1 border-none focus:ring-1 focus:ring-primary p-1">
+                                    <button class="text-gray-400 hover:text-danger p-1 ml-2 delete-option has-tooltip">
+                                        <i class="fa fa-times"></i>
+                                        <span class="tooltip">删除选项</span>
+                                    </button>
+                                </div>
+                                <button class="add-option w-full text-center ${config.textColor} hover:text-${config.textColor.replace('text-', '') + '-600'} py-1 text-sm border border-dashed border-gray-300 rounded mt-1 hover:border-${config.textColor.replace('text-', '')} transition-colors has-tooltip">
+                                    <i class="fa fa-plus mr-1"></i> 添加选项
+                                    <span class="tooltip">增加选项</span>
+                                </button>
+                            </div>
+                            
+                            <div class="mt-4 p-3 bg-gray-50 rounded-md">
+                                <select class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-${config.textColor.replace('text-', '')} focus:border-transparent text-gray-700" disabled>
+                                    <option value="">请选择...</option>
+                                    <option value="1">选项1</option>
+                                    <option value="2">选项2</option>
+                                    <option value="3">选项3</option>
+                                </select>
+                                <p class="text-sm text-gray-500 mt-1">用户将在此处选择答案</p>
+                            </div>
+                        </div>
+                    </div>
+                    `;
+                    break;
+                    
+                case 'matrix':
+                    questionHTML = `
+                    <div class="question-item p-4 border border-gray-200 rounded-lg question-hover relative" data-type="matrix" data-id="${questionId}">
+                        <div class="absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-400 drag-handle">
+                            <i class="fa fa-bars"></i>
+                        </div>
+                        
+                        <div class="ml-6">
+                            <div class="flex flex-wrap justify-between items-start gap-2 mb-3">
+                                <div class="flex items-center flex-wrap gap-2">
+                                    <span class="text-sm font-medium ${config.bgColor} ${config.textColor} px-2 py-1 rounded">${config.label}</span>
+                                    <input type="text" value="请输入矩阵单选题" class="text-lg font-medium border-none focus:ring-1 focus:ring-primary p-1 w-full" placeholder="请输入问题描述">
+                                </div>
+                                <div class="flex space-x-1">
+                                    <button class="text-gray-500 hover:text-primary p-1 rounded hover:bg-gray-100 question-required has-tooltip">
+                                        <i class="fa fa-asterisk"></i>
+                                        <span class="tooltip">设为必填项</span>
+                                    </button>
+                                    <button class="text-gray-500 hover:text-primary p-1 rounded hover:bg-gray-100 question-settings has-tooltip">
+                                        <i class="fa fa-cog"></i>
+                                        <span class="tooltip">题目设置</span>
+                                    </button>
+                                    <button class="text-gray-500 hover:text-danger p-1 rounded hover:bg-gray-100 delete-question has-tooltip">
+                                        <i class="fa fa-trash"></i>
+                                        <span class="tooltip">删除题目</span>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label class="block text-sm font-medium text-gray-700 mb-2">矩阵行（子问题）</label>
+                                <div class="space-y-2 rows-container">
+                                    <div class="flex items-center row-item">
+                                        <i class="fa fa-minus text-gray-400 mr-3"></i>
+                                        <input type="text" value="子问题1" class="flex-1 border-none focus:ring-1 focus:ring-primary p-1">
+                                        <button class="text-gray-400 hover:text-danger p-1 ml-2 delete-row has-tooltip">
+                                            <i class="fa fa-times"></i>
+                                            <span class="tooltip">删除行</span>
+                                        </button>
+                                    </div>
+                                    <div class="flex items-center row-item">
+                                        <i class="fa fa-minus text-gray-400 mr-3"></i>
+                                        <input type="text" value="子问题2" class="flex-1 border-none focus:ring-1 focus:ring-primary p-1">
+                                        <button class="text-gray-400 hover:text-danger p-1 ml-2 delete-row has-tooltip">
+                                            <i class="fa fa-times"></i>
+                                            <span class="tooltip">删除行</span>
+                                        </button>
+                                    </div>
+                                    <div class="flex items-center row-item">
+                                        <i class="fa fa-minus text-gray-400 mr-3"></i>
+                                        <input type="text" value="子问题3" class="flex-1 border-none focus:ring-1 focus:ring-primary p-1">
+                                        <button class="text-gray-400 hover:text-danger p-1 ml-2 delete-row has-tooltip">
+                                            <i class="fa fa-times"></i>
+                                            <span class="tooltip">删除行</span>
+                                        </button>
+                                    </div>
+                                    <button class="add-row w-full text-center ${config.textColor} hover:text-${config.textColor.replace('text-', '') + '-600'} py-1 text-sm border border-dashed border-gray-300 rounded mt-1 hover:border-${config.textColor.replace('text-', '')} transition-colors has-tooltip">
+                                        <i class="fa fa-plus mr-1"></i> 添加子问题
+                                        <span class="tooltip">增加子问题</span>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label class="block text-sm font-medium text-gray-700 mb-2">矩阵列（选项）</label>
+                                <div class="space-y-2 columns-container">
+                                    <div class="flex items-center column-item">
+                                        <i class="fa fa-square-o text-gray-400 mr-3"></i>
+                                        <input type="text" value="非常同意" class="flex-1 border-none focus:ring-1 focus:ring-primary p-1">
+                                        <button class="text-gray-400 hover:text-danger p-1 ml-2 delete-column has-tooltip">
+                                            <i class="fa fa-times"></i>
+                                            <span class="tooltip">删除列</span>
+                                        </button>
+                                    </div>
+                                    <div class="flex items-center column-item">
+                                        <i class="fa fa-square-o text-gray-400 mr-3"></i>
+                                        <input type="text" value="同意" class="flex-1 border-none focus:ring-1 focus:ring-primary p-1">
+                                        <button class="text-gray-400 hover:text-danger p-1 ml-2 delete-column has-tooltip">
+                                            <i class="fa fa-times"></i>
+                                            <span class="tooltip">删除列</span>
+                                        </button>
+                                    </div>
+                                    <div class="flex items-center column-item">
+                                        <i class="fa fa-square-o text-gray-400 mr-3"></i>
+                                        <input type="text" value="中立" class="flex-1 border-none focus:ring-1 focus:ring-primary p-1">
+                                        <button class="text-gray-400 hover:text-danger p-1 ml-2 delete-column has-tooltip">
+                                            <i class="fa fa-times"></i>
+                                            <span class="tooltip">删除列</span>
+                                        </button>
+                                    </div>
+                                    <div class="flex items-center column-item">
+                                        <i class="fa fa-square-o text-gray-400 mr-3"></i>
+                                        <input type="text" value="不同意" class="flex-1 border-none focus:ring-1 focus:ring-primary p-1">
+                                        <button class="text-gray-400 hover:text-danger p-1 ml-2 delete-column has-tooltip">
+                                            <i class="fa fa-times"></i>
+                                            <span class="tooltip">删除列</span>
+                                        </button>
+                                    </div>
+                                    <button class="add-column w-full text-center ${config.textColor} hover:text-${config.textColor.replace('text-', '') + '-600'} py-1 text-sm border border-dashed border-gray-300 rounded mt-1 hover:border-${config.textColor.replace('text-', '')} transition-colors has-tooltip">
+                                        <i class="fa fa-plus mr-1"></i> 添加选项
+                                        <span class="tooltip">增加选项</span>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="p-3 bg-gray-50 rounded-md overflow-x-auto">
+                                <table class="min-w-full">
+                                    <thead>
+                                        <tr>
+                                            <th class="py-2 px-3 text-left text-sm font-medium text-gray-500 border-b">子问题</th>
+                                            <th class="py-2 px-3 text-center text-sm font-medium text-gray-500 border-b">非常同意</th>
+                                            <th class="py-2 px-3 text-center text-sm font-medium text-gray-500 border-b">同意</th>
+                                            <th class="py-2 px-3 text-center text-sm font-medium text-gray-500 border-b">中立</th>
+                                            <th class="py-2 px-3 text-center text-sm font-medium text-gray-500 border-b">不同意</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td class="py-2 px-3 text-sm text-gray-700 border-b">子问题1</td>
+                                            <td class="py-2 px-3 text-center border-b"><input type="radio" name="matrix-${questionId}-1" class="h-4 w-4 ${config.textColor} focus:ring-${config.textColor.replace('text-', '')} border-gray-300"></td>
+                                            <td class="py-2 px-3 text-center border-b"><input type="radio" name="matrix-${questionId}-1" class="h-4 w-4 ${config.textColor} focus:ring-${config.textColor.replace('text-', '')} border-gray-300"></td>
+                                            <td class="py-2 px-3 text-center border-b"><input type="radio" name="matrix-${questionId}-1" class="h-4 w-4 ${config.textColor} focus:ring-${config.textColor.replace('text-', '')} border-gray-300"></td>
+                                            <td class="py-2 px-3 text-center border-b"><input type="radio" name="matrix-${questionId}-1" class="h-4 w-4 ${config.textColor} focus:ring-${config.textColor.replace('text-', '')} border-gray-300"></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="py-2 px-3 text-sm text-gray-700 border-b">子问题2</td>
+                                            <td class="py-2 px-3 text-center border-b"><input type="radio" name="matrix-${questionId}-2" class="h-4 w-4 ${config.textColor} focus:ring-${config.textColor.replace('text-', '')} border-gray-300"></td>
+                                            <td class="py-2 px-3 text-center border-b"><input type="radio" name="matrix-${questionId}-2" class="h-4 w-4 ${config.textColor} focus:ring-${config.textColor.replace('text-', '')} border-gray-300"></td>
+                                            <td class="py-2 px-3 text-center border-b"><input type="radio" name="matrix-${questionId}-2" class="h-4 w-4 ${config.textColor} focus:ring-${config.textColor.replace('text-', '')} border-gray-300"></td>
+                                            <td class="py-2 px-3 text-center border-b"><input type="radio" name="matrix-${questionId}-2" class="h-4 w-4 ${config.textColor} focus:ring-${config.textColor.replace('text-', '')} border-gray-300"></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="py-2 px-3 text-sm text-gray-700">子问题3</td>
+                                            <td class="py-2 px-3 text-center"><input type="radio" name="matrix-${questionId}-3" class="h-4 w-4 ${config.textColor} focus:ring-${config.textColor.replace('text-', '')} border-gray-300"></td>
+                                            <td class="py-2 px-3 text-center"><input type="radio" name="matrix-${questionId}-3" class="h-4 w-4 ${config.textColor} focus:ring-${config.textColor.replace('text-', '')} border-gray-300"></td>
+                                            <td class="py-2 px-3 text-center"><input type="radio" name="matrix-${questionId}-3" class="h-4 w-4 ${config.textColor} focus:ring-${config.textColor.replace('text-', '')} border-gray-300"></td>
+                                            <td class="py-2 px-3 text-center"><input type="radio" name="matrix-${questionId}-3" class="h-4 w-4 ${config.textColor} focus:ring-${config.textColor.replace('text-', '')} border-gray-300"></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                                <p class="text-sm text-gray-500 mt-2">用户将在此矩阵中选择答案</p>
+                            </div>
+                        </div>
+                    </div>
+                    `;
+                    break;
+                    
+                case 'upload':
+                    questionHTML = `
+                    <div class="question-item p-4 border border-gray-200 rounded-lg question-hover relative" data-type="upload" data-id="${questionId}">
+                        <div class="absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-400 drag-handle">
+                            <i class="fa fa-bars"></i>
+                        </div>
+                        
+                        <div class="ml-6">
+                            <div class="flex flex-wrap justify-between items-start gap-2 mb-3">
+                                <div class="flex items-center flex-wrap gap-2">
+                                    <span class="text-sm font-medium ${config.bgColor} ${config.textColor} px-2 py-1 rounded">${config.label}</span>
+                                    <input type="text" value="请输入文件上传题" class="text-lg font-medium border-none focus:ring-1 focus:ring-primary p-1 w-full" placeholder="请输入问题">
+                                </div>
+                                <div class="flex space-x-1">
+                                    <button class="text-gray-500 hover:text-primary p-1 rounded hover:bg-gray-100 question-required has-tooltip">
+                                        <i class="fa fa-asterisk"></i>
+                                        <span class="tooltip">设为必填项</span>
+                                    </button>
+                                    <button class="text-gray-500 hover:text-primary p-1 rounded hover:bg-gray-100 question-settings has-tooltip">
+                                        <i class="fa fa-cog"></i>
+                                        <span class="tooltip">题目设置</span>
+                                    </button>
+                                    <button class="text-gray-500 hover:text-danger p-1 rounded hover:bg-gray-100 delete-question has-tooltip">
+                                        <i class="fa fa-trash"></i>
+                                        <span class="tooltip">删除题目</span>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-2 p-6 border-2 border-dashed border-gray-300 rounded-md text-center hover:border-${config.textColor.replace('text-', '')} transition-colors bg-gray-50">
+                                <i class="fa fa-cloud-upload text-3xl text-gray-400 mb-2"></i>
+                                <p class="text-gray-600 mb-2">点击或拖拽文件至此处上传</p>
+                                <p class="text-sm text-gray-500">支持图片、文档等格式，最大10MB</p>
+                            </div>
+                            
+                            <div class="mt-3 text-sm text-gray-600">
+                                <p><i class="fa fa-info-circle text-primary mr-1"></i> 上传设置可在题目设置中修改</p>
+                            </div>
+                        </div>
+                    </div>
+                    `;
+                    break;
+            }
+            
+            // 添加到容器末尾
+            container.insertAdjacentHTML('beforeend', questionHTML);
+            
+            // 获取新添加的问题元素
+            const newQuestion = container.lastElementChild;
+            
+            // 为新添加的元素绑定事件
+            bindQuestionEvents(newQuestion);
+            
+            // 保存状态
+            saveState();
+            
+            // 滚动到新添加的问题
+            setTimeout(() => {
+                newQuestion.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                // 添加高亮效果
+                newQuestion.classList.add('ring-2', 'ring-primary', 'ring-opacity-50');
+                setTimeout(() => {
+                    newQuestion.classList.remove('ring-2', 'ring-primary', 'ring-opacity-50');
+                }, 2000);
+            }, 100);
+            
+            showToast(`已添加新${config.label}`);
+        }
+
+        // 绑定题目相关事件
+        function bindQuestionEvents(questionElement) {
+            const questionType = questionElement.getAttribute('data-type');
+            
+            // 问题文本变化时保存状态
+            const questionInput = questionElement.querySelector('input[type="text"].text-lg');
+            if (questionInput) {
+                questionInput.addEventListener('change', saveState);
+            }
+            
+            // 选项文本变化时保存状态
+            const optionInputs = questionElement.querySelectorAll('.option-item input[type="text"]');
+            optionInputs.forEach(input => {
+                input.addEventListener('change', saveState);
+            });
+            
+            // 矩阵题行和列文本变化时保存状态
+            if (questionType === 'matrix') {
+                const rowInputs = questionElement.querySelectorAll('.row-item input[type="text"]');
+                rowInputs.forEach(input => {
+                    input.addEventListener('change', saveState);
+                });
+                
+                const columnInputs = questionElement.querySelectorAll('.column-item input[type="text"]');
+                columnInputs.forEach(input => {
+                    input.addEventListener('change', saveState);
+                });
+            }
+            
+            // 删除题目
+            const deleteBtn = questionElement.querySelector('.delete-question');
+            if (deleteBtn) {
+                deleteBtn.addEventListener('click', function() {
+                    if (confirm('确定要删除这个题目吗？')) {
+                        const questionType = questionElement.getAttribute('data-type');
+                        const typeConfig = {
+                            single: '单选题',
+                            multiple: '多选题',
+                            text: '填空题',
+                            textarea: '文本题',
+                            rating: '评分题',
+                            date: '日期题',
+                            dropdown: '下拉选择题',
+                            matrix: '矩阵单选题',
+                            upload: '文件上传题'
+                        };
+                        
+                        questionElement.remove();
+                        saveState();
+                        showToast(`${typeConfig[questionType]}已删除`);
+                    }
+                });
+            }
+            
+            // 设置为必填/非必填
+            const requiredBtn = questionElement.querySelector('.question-required');
+            if (requiredBtn) {
+                requiredBtn.addEventListener('click', function() {
+                    const typeLabel = questionElement.querySelector('.text-sm.font-medium');
+                    const isRequired = this.classList.contains('text-primary');
+                    
+                    if (isRequired) {
+                        // 取消必填
+                        this.classList.remove('text-primary');
+                        this.classList.add('text-gray-500');
+                        
+                        // 移除必填标记
+                        const requiredTag = questionElement.querySelector('.required-tag');
+                        if (requiredTag) {
+                            requiredTag.remove();
+                        }
+                    } else {
+                        // 设置为必填
+                        this.classList.remove('text-gray-500');
+                        this.classList.add('text-primary');
+                        
+                        // 添加必填标记
+                        if (!questionElement.querySelector('.required-tag')) {
+                            typeLabel.insertAdjacentHTML('afterend', '<span class="required-tag">必填</span>');
+                        }
+                    }
+                    
+                    saveState();
+                });
+            }
+            
+            // 题目设置按钮
+            const settingsBtn = questionElement.querySelector('.question-settings');
+            if (settingsBtn) {
+                settingsBtn.addEventListener('click', function() {
+                    const questionSettingsModal = document.getElementById('question-settings-modal');
+                    currentEditedQuestion = questionElement;
+                    
+                    // 重置所有设置面板
+                    document.getElementById('options-settings').classList.add('hidden');
+                    document.getElementById('multiple-settings').classList.add('hidden');
+                    document.getElementById('text-settings').classList.add('hidden');
+                    document.getElementById('upload-settings').classList.add('hidden');
+                    
+                    // 根据题目类型显示不同的设置选项
+                    if (questionType === 'single' || questionType === 'multiple' || questionType === 'dropdown') {
+                        document.getElementById('options-settings').classList.remove('hidden');
+                        
+                        if (questionType === 'multiple') {
+                            document.getElementById('multiple-settings').classList.remove('hidden');
+                        }
+                    }
+                    
+                    if (questionType === 'text' || questionType === 'textarea') {
+                        document.getElementById('text-settings').classList.remove('hidden');
+                    }
+                    
+                    if (questionType === 'upload') {
+                        document.getElementById('upload-settings').classList.remove('hidden');
+                    }
+                    
+                    // 保存设置按钮事件
+                    const saveSettingsBtn = document.getElementById('save-settings');
+                    
+                    // 先移除之前的事件监听器
+                    const newSaveBtn = saveSettingsBtn.cloneNode(true);
+                    saveSettingsBtn.parentNode.replaceChild(newSaveBtn, saveSettingsBtn);
+                    
+                    newSaveBtn.addEventListener('click', function() {
+                        closeModal('question-settings-modal');
+                        saveState();
+                        showToast('题目设置已保存');
+                    });
+                    
+                    // 显示设置弹窗
+                    questionSettingsModal.classList.remove('hidden');
+                });
+            }
+            
+            // 为有选项的题目，绑定添加/删除选项事件
+            if (questionType === 'single' || questionType === 'multiple' || questionType === 'dropdown') {
+                const addOptionBtn = questionElement.querySelector('.add-option');
+                if (addOptionBtn) {
+                    addOptionBtn.addEventListener('click', function() {
+                        const optionsContainer = questionElement.querySelector('.options-container');
+                        const questionId = questionElement.getAttribute('data-id');
+                        const optionCount = optionsContainer.querySelectorAll('.option-item').length + 1;
+                        
+                        let optionHTML = '';
+                        if (questionType === 'single') {
+                            optionHTML = `
+                            <div class="flex items-center option-item">
+                                <input type="radio" name="${questionId}" class="mr-3 h-4 w-4 text-primary focus:ring-primary border-gray-300">
+                                <input type="text" value="选项${optionCount}" class="flex-1 border-none focus:ring-1 focus:ring-primary p-1">
+                                <button class="text-gray-400 hover:text-danger p-1 ml-2 delete-option has-tooltip">
+                                    <i class="fa fa-times"></i>
+                                    <span class="tooltip">删除选项</span>
+                                </button>
+                            </div>
+                            `;
+                        } else if (questionType === 'multiple') {
+                            optionHTML = `
+                            <div class="flex items-center option-item">
+                                <input type="checkbox" class="mr-3 h-4 w-4 text-secondary focus:ring-secondary border-gray-300">
+                                <input type="text" value="选项${optionCount}" class="flex-1 border-none focus:ring-1 focus:ring-primary p-1">
+                                <button class="text-gray-400 hover:text-danger p-1 ml-2 delete-option has-tooltip">
+                                    <i class="fa fa-times"></i>
+                                    <span class="tooltip">删除选项</span>
+                                </button>
+                            </div>
+                            `;
+                        } else if (questionType === 'dropdown') {
+                            optionHTML = `
+                            <div class="flex items-center option-item">
+                                <i class="fa fa-chevron-right text-gray-400 mr-3"></i>
+                                <input type="text" value="选项${optionCount}" class="flex-1 border-none focus:ring-1 focus:ring-primary p-1">
+                                <button class="text-gray-400 hover:text-danger p-1 ml-2 delete-option has-tooltip">
+                                    <i class="fa fa-times"></i>
+                                        <span class="tooltip">删除选项</span>
+                                    </button>
+                                </div>
+                                `;
+                        }
+                        
+                        // 插入到添加按钮前面
+                        addOptionBtn.insertAdjacentHTML('beforebegin', optionHTML);
+                        
+                        // 为新添加的选项绑定事件
+                        const newOption = addOptionBtn.previousElementSibling;
+                        const optionInput = newOption.querySelector('input[type="text"]');
+                        optionInput.addEventListener('change', saveState);
+                        
+                        const deleteOptionBtn = newOption.querySelector('.delete-option');
+                        deleteOptionBtn.addEventListener('click', function() {
+                            // 确保至少保留2个选项
+                            if (optionsContainer.querySelectorAll('.option-item').length > 2) {
+                                newOption.remove();
+                                saveState();
+                            } else {
+                                showToast('至少保留2个选项', 'warning');
+                            }
+                        });
+                        
+                        saveState();
+                    });
+                }
+                
+                // 删除选项事件
+                const deleteOptionBtns = questionElement.querySelectorAll('.delete-option');
+                deleteOptionBtns.forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const optionsContainer = questionElement.querySelector('.options-container');
+                        const optionItem = this.closest('.option-item');
+                        
+                        // 确保至少保留2个选项
+                        if (optionsContainer.querySelectorAll('.option-item').length > 2) {
+                            optionItem.remove();
+                            saveState();
+                        } else {
+                            showToast('至少保留2个选项', 'warning');
+                        }
+                    });
+                });
+            }
+            
+            // 矩阵题添加/删除行和列
+            if (questionType === 'matrix') {
+                // 添加行
+                const addRowBtn = questionElement.querySelector('.add-row');
+                if (addRowBtn) {
+                    addRowBtn.addEventListener('click', function() {
+                        const rowsContainer = questionElement.querySelector('.rows-container');
+                        const rowCount = rowsContainer.querySelectorAll('.row-item').length + 1;
+                        
+                        const rowHTML = `
+                        <div class="flex items-center row-item">
+                            <i class="fa fa-minus text-gray-400 mr-3"></i>
+                            <input type="text" value="子问题${rowCount}" class="flex-1 border-none focus:ring-1 focus:ring-primary p-1">
+                            <button class="text-gray-400 hover:text-danger p-1 ml-2 delete-row has-tooltip">
+                                <i class="fa fa-times"></i>
+                                <span class="tooltip">删除行</span>
+                            </button>
+                        </div>
+                        `;
+                        
+                        addRowBtn.insertAdjacentHTML('beforebegin', rowHTML);
+                        
+                        // 绑定事件
+                        const newRow = addRowBtn.previousElementSibling;
+                        const rowInput = newRow.querySelector('input[type="text"]');
+                        rowInput.addEventListener('change', saveState);
+                        
+                        const deleteRowBtn = newRow.querySelector('.delete-row');
+                        deleteRowBtn.addEventListener('click', function() {
+                            if (rowsContainer.querySelectorAll('.row-item').length > 2) {
+                                newRow.remove();
+                                saveState();
+                            } else {
+                                showToast('至少保留2个子问题', 'warning');
+                            }
+                        });
+                        
+                        saveState();
+                    });
+                }
+                
+                // 删除行
+                const deleteRowBtns = questionElement.querySelectorAll('.delete-row');
+                deleteRowBtns.forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const rowsContainer = questionElement.querySelector('.rows-container');
+                        const rowItem = this.closest('.row-item');
+                        
+                        if (rowsContainer.querySelectorAll('.row-item').length > 2) {
+                            rowItem.remove();
+                            saveState();
+                        } else {
+                            showToast('至少保留2个子问题', 'warning');
+                        }
+                    });
+                });
+                
+                // 添加列
+                const addColumnBtn = questionElement.querySelector('.add-column');
+                if (addColumnBtn) {
+                    addColumnBtn.addEventListener('click', function() {
+                        const columnsContainer = questionElement.querySelector('.columns-container');
+                        const columnCount = columnsContainer.querySelectorAll('.column-item').length + 1;
+                        
+                        const columnHTML = `
+                        <div class="flex items-center column-item">
+                            <i class="fa fa-square-o text-gray-400 mr-3"></i>
+                            <input type="text" value="选项${columnCount}" class="flex-1 border-none focus:ring-1 focus:ring-primary p-1">
+                            <button class="text-gray-400 hover:text-danger p-1 ml-2 delete-column has-tooltip">
+                                <i class="fa fa-times"></i>
+                                <span class="tooltip">删除列</span>
+                            </button>
+                        </div>
+                        `;
+                        
+                        addColumnBtn.insertAdjacentHTML('beforebegin', columnHTML);
+                        
+                        // 绑定事件
+                        const newColumn = addColumnBtn.previousElementSibling;
+                        const columnInput = newColumn.querySelector('input[type="text"]');
+                        columnInput.addEventListener('change', saveState);
+                        
+                        const deleteColumnBtn = newColumn.querySelector('.delete-column');
+                        deleteColumnBtn.addEventListener('click', function() {
+                            if (columnsContainer.querySelectorAll('.column-item').length > 2) {
+                                newColumn.remove();
+                                saveState();
+                            } else {
+                                showToast('至少保留2个选项', 'warning');
+                            }
+                        });
+                        
+                        saveState();
+                    });
+                }
+                
+                // 删除列
+                const deleteColumnBtns = questionElement.querySelectorAll('.delete-column');
+                deleteColumnBtns.forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const columnsContainer = questionElement.querySelector('.columns-container');
+                        const columnItem = this.closest('.column-item');
+                        
+                        if (columnsContainer.querySelectorAll('.column-item').length > 2) {
+                            columnItem.remove();
+                            saveState();
+                        } else {
+                            showToast('至少保留2个选项', 'warning');
+                        }
+                    });
+                });
+            }
+        }
+
+        // 初始化示例题目事件绑定
+        document.querySelectorAll('.question-item').forEach(question => {
+            bindQuestionEvents(question);
+        });
+
+        // 显示提示框
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            
+            // 设置提示框样式
+            toast.className = 'toast';
+            if (type === 'success') {
+                toast.classList.add('bg-green-600', 'text-white');
+            } else if (type === 'warning') {
+                toast.classList.add('bg-yellow-500', 'text-white');
+            } else if (type === 'error') {
+                toast.classList.add('bg-red-500', 'text-white');
+            } else {
+                toast.classList.add('bg-dark', 'text-white');
+            }
+            
+            // 显示提示框
+            toast.classList.add('show');
+            
+            // 3秒后隐藏
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // 撤销按钮
+        document.getElementById('undo-btn').addEventListener('click', undo);
+
+        // 复制问卷
+        document.getElementById('copy-btn').addEventListener('click', function() {
+            saveState();
+            // 在实际应用中，这里会创建一个新的问卷副本
+            showToast('问卷已复制为新问卷');
+        });
+
+        // 清空问卷
+        document.getElementById('clear-btn').addEventListener('click', function() {
+            if (confirm('确定要清空所有题目吗？此操作不可撤销。')) {
+                document.getElementById('questions-container').innerHTML = '';
+                saveState();
+                showToast('所有题目已清空');
+            }
+        });
+
+        // 保存问卷
+        document.getElementById('save-btn').addEventListener('click', function() {
+            saveState();
+            showToast('问卷已保存');
+        });
+
+        // 打开全局设置
+        document.getElementById('settings-btn').addEventListener('click', function() {
+            document.getElementById('global-settings-modal').classList.remove('hidden');
+        });
+
+        // 提交设置变化
+        document.getElementById('submit-action').addEventListener('change', function() {
+            const value = this.value;
+            if (value === 'message') {
+                document.getElementById('thank-you-message-container').classList.remove('hidden');
+                document.getElementById('redirect-url-container').classList.add('hidden');
+            } else if (value === 'url') {
+                document.getElementById('thank-you-message-container').classList.add('hidden');
+                document.getElementById('redirect-url-container').classList.remove('hidden');
+            } else {
+                document.getElementById('thank-you-message-container').classList.add('hidden');
+                document.getElementById('redirect-url-container').classList.add('hidden');
+            }
+        });
+
+        // 保存全局设置
+        document.getElementById('save-global-settings').addEventListener('click', function() {
+            const title = document.getElementById('global-title').value;
+            const description = document.getElementById('global-description').value;
+            
+            // 更新预览和左侧设置
+            document.getElementById('preview-title').textContent = title;
+            document.getElementById('preview-description').textContent = description;
+            document.getElementById('survey-title').value = title;
+            document.getElementById('survey-description').value = description;
+            
+            closeModal('global-settings-modal');
+            saveState();
+            showToast('全局设置已保存');
+        });
+
+        // 访问权限变化
+        document.getElementById('access-permission').addEventListener('change', function() {
+            if (this.value === 'password') {
+                document.getElementById('password-protection').classList.remove('hidden');
+            } else {
+                document.getElementById('password-protection').classList.add('hidden');
+            }
+        });
+
+        // 发布问卷
+        document.getElementById('publish-btn').addEventListener('click', function() {
+            document.getElementById('publish-modal').classList.remove('hidden');
+        });
+
+        // 确认发布
+        document.getElementById('confirm-publish').addEventListener('click', function() {
+            const permission = document.getElementById('access-permission').value;
+            
+            // 密码保护验证
+            if (permission === 'password' && !document.getElementById('access-password').value) {
+                showToast('请设置访问密码', 'warning');
+                return;
+            }
+            
+            closeModal('publish-modal');
+            document.getElementById('publish-success-modal').classList.remove('hidden');
+        });
+
+        // 复制问卷链接
+        document.getElementById('copy-url').addEventListener('click', function() {
+            const urlInput = document.getElementById('survey-url');
+            urlInput.select();
+            document.execCommand('copy');
+            showToast('链接已复制到剪贴板');
+        });
+
+        // 预览问卷
+        document.getElementById('preview-btn').addEventListener('click', function() {
+            generatePreview();
+            document.getElementById('preview-modal').classList.remove('hidden');
+        });
+
+        // 生成预览内容
+        function generatePreview() {
+            const previewContent = document.getElementById('preview-content');
+            const title = document.getElementById('preview-title').textContent;
+            const description = document.getElementById('preview-description').textContent;
+            
+            let html = `
+            <div class="max-w-3xl mx-auto bg-white shadow-md rounded-lg overflow-hidden">
+                <div class="p-6 border-b">
+                    <h2 class="text-2xl font-bold mb-3">${title}</h2>
+                    <p class="text-gray-600">${description}</p>
+                </div>
+                <div class="p-6 space-y-6">
+            `;
+            
+            // 添加题目
+            document.querySelectorAll('.question-item').forEach((question, index) => {
+                const questionType = question.getAttribute('data-type');
+                const questionText = question.querySelector('input[type="text"].text-lg').value;
+                const isRequired = question.querySelector('.question-required').classList.contains('text-primary');
+                
+                // 题目HTML
+                html += `
+                <div class="question-preview">
+                    <div class="mb-2 font-medium">
+                        ${index + 1}. ${questionText}
+                        ${isRequired ? '<span class="text-red ml-1">*</span>' : ''}
+                    </div>
+                `;
+                
+                // 根据题型添加不同的预览内容
+                switch(questionType) {
+                    case 'single':
+                        html += '<div class="space-y-2 pl-4">';
+                        question.querySelectorAll('.option-item input[type="text"]').forEach(option => {
+                            const optionText = option.value;
+                            html += `
+                            <div class="flex items-center">
+                                <input type="radio" name="preview-${questionType}-${index}" class="mr-2 h-4 w-4 text-primary focus:ring-primary">
+                                <label>${optionText}</label>
+                            </div>
+                            `;
+                        });
+                        html += '</div>';
+                        break;
+                        
+                    case 'multiple':
+                        html += '<div class="space-y-2 pl-4">';
+                        question.querySelectorAll('.option-item input[type="text"]').forEach(option => {
+                            const optionText = option.value;
+                            html += `
+                            <div class="flex items-center">
+                                <input type="checkbox" class="mr-2 h-4 w-4 text-secondary focus:ring-secondary">
+                                <label>${optionText}</label>
+                            </div>
+                            `;
+                        });
+                        html += '</div>';
+                        break;
+                        
+                    case 'text':
+                        html += `
+                        <div class="pl-4">
+                            <input type="text" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent">
+                        </div>
+                        `;
+                        break;
+                        
+                    case 'textarea':
+                        html += `
+                        <div class="pl-4">
+                            <textarea rows="3" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-neutral focus:border-transparent"></textarea>
+                        </div>
+                        `;
+                        break;
+                        
+                    case 'rating':
+                        const minLabel = question.querySelector('.flex.items-center.justify-between input:first-child').value;
+                        const maxLabel = question.querySelector('.flex.items-center.justify-between input:last-child').value;
+                        const stars = question.querySelector('.flex.items-center.justify-between select').value;
+                        
+                        html += `
+                        <div class="pl-4">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-sm">${minLabel}</span>
+                                <div class="flex space-x-1">
+                        `;
+                        
+                        for (let i = 1; i <= parseInt(stars); i++) {
+                            html += `<i class="fa fa-star text-gray-300 hover:text-purple cursor-pointer"></i>`;
+                        }
+                        
+                        html += `
+                                </div>
+                                <span class="text-sm">${maxLabel}</span>
+                            </div>
+                        </div>
+                        `;
+                        break;
+                        
+                    case 'date':
+                        html += `
+                        <div class="pl-4">
+                            <input type="date" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal focus:border-transparent">
+                        </div>
+                        `;
+                        break;
+                        
+                    case 'dropdown':
+                        html += `
+                        <div class="pl-4">
+                            <select class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-pink focus:border-transparent">
+                                <option value="">请选择...</option>
+                        `;
+                        
+                        question.querySelectorAll('.option-item input[type="text"]').forEach(option => {
+                            const optionText = option.value;
+                            html += `<option value="">${optionText}</option>`;
+                        });
+                        
+                        html += `
+                            </select>
+                        </div>
+                        `;
+                        break;
+                        
+                    case 'matrix':
+                        const rows = question.querySelectorAll('.row-item input[type="text"]');
+                        const columns = question.querySelectorAll('.column-item input[type="text"]');
+                        
+                        html += `
+                        <div class="pl-4 overflow-x-auto">
+                            <table class="min-w-full">
+                                <thead>
+                                    <tr>
+                                        <th class="py-2 px-3 text-left text-sm font-medium text-gray-500 border-b">子问题</th>
+                        `;
+                        
+                        columns.forEach(col => {
+                            const colText = col.value;
+                            html += `<th class="py-2 px-3 text-center text-sm font-medium text-gray-500 border-b">${colText}</th>`;
+                        });
+                        
+                        html += `
+                                    </tr>
+                                </thead>
+                                <tbody>
+                        `;
+                        
+                        rows.forEach((row, rowIndex) => {
+                            const rowText = row.value;
+                            html += `
+                            <tr>
+                                <td class="py-2 px-3 text-sm text-gray-700 border-b">${rowText}</td>
+                            `;
+                            
+                            columns.forEach((_, colIndex) => {
+                                html += `
+                                <td class="py-2 px-3 text-center border-b">
+                                    <input type="radio" name="preview-matrix-${index}-${rowIndex}" class="h-4 w-4 text-indigo focus:ring-indigo">
+                                </td>
+                                `;
+                            });
+                            
+                            html += `</tr>`;
+                        });
+                        
+                        html += `
+                                </tbody>
+                            </table>
+                        </div>
+                        `;
+                        break;
+                        
+                    case 'upload':
+                        html += `
+                        <div class="pl-4">
+                            <div class="p-6 border-2 border-dashed border-gray-300 rounded-md text-center hover:border-red transition-colors">
+                                <i class="fa fa-cloud-upload text-3xl text-gray-400 mb-2"></i>
+                                <p class="text-gray-600 mb-2">点击或拖拽文件至此处上传</p>
+                                <p class="text-sm text-gray-500">支持图片、文档等格式，最大10MB</p>
+                            </div>
+                        </div>
+                        `;
+                        break;
+                }
+                
+                html += `</div>`;
+            });
+            
+            // 添加提交按钮
+            html += `
+                <div class="mt-8 text-center">
+                    <button class="px-6 py-2 bg-primary text-white rounded-md hover:bg-blue-600 transition-colors">
+                        提交问卷
+                    </button>
+                </div>
+                </div>
+            </div>
+            `;
+            
+            previewContent.innerHTML = html;
+        }
+
+        // 预览设备切换
+        document.querySelectorAll('.preview-device-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                // 移除所有按钮的活跃状态
+                document.querySelectorAll('.preview-device-btn').forEach(b => {
+                    b.classList.remove('active', 'bg-primary', 'text-white');
+                });
+                
+                // 设置当前按钮为活跃状态
+                this.classList.add('active', 'bg-primary', 'text-white');
+                
+                const device = this.getAttribute('data-device');
+                const previewContainer = document.querySelector('.preview-container');
+                
+                // 根据设备设置不同的预览宽度
+                if (device === 'desktop') {
+                    previewContainer.style.maxWidth = '100%';
+                } else if (device === 'tablet') {
+                    previewContainer.style.maxWidth = '768px';
+                    previewContainer.style.margin = '0 auto';
+                } else if (device === 'mobile') {
+                    previewContainer.style.maxWidth = '375px';
+                    previewContainer.style.margin = '0 auto';
+                }
+            });
+        });
+
+        // 初始化保存一次状态
+        saveState();
+    </script>
+</body>
+</html>
+    
